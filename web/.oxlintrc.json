@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": [
+    "dist/**",
+    "node_modules/**",
+    "scripts/**",
+    // DuckDB's own minified builds, copied in by scripts/copy-wasm.mjs.
+    // Not our code and not worth reading.
+    "public/duckdb-wasm/**"
+  ]
+}

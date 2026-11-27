@@ -1,0 +1,65 @@
+# ---- Data: large, regenerable, never in git ----------------------------------
+data/
+downloads/
+scratch/
+*.rds
+*.RData
+*.parquet
+*.duckdb
+*.duckdb.wal
+
+# ---- Secrets (StatsBomb API token) -----------------------------------------
+.Renviron
+
+# ---- R / RStudio ------------------------------------------------------------
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+renv/library/
+renv/staging/
+
+# ---- Python (for the EDA tool) ----------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# ---- Charts made by ask.R ----------------------------------------------------
+# These are outputs, not source. Change the names in ask.R if you want to keep
+# a chart. Rplots.pdf is the stray file R makes if you draw a chart without
+# ggsave, so it is ignored just in case.
+*.pdf
+
+# ---- Build output -----------------------------------------------------------
+plots/
+results/
+models/
+tuning/
+_freeze/
+.quarto/
+_book/
+*_files/
+*_cache/
+
+# ---- OS ---------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+
+# logs
+*.log
+*_log.txt
+
+# helper parquet, merged into shots.parquet then removed
+data/shot_measures.parquet
+.playwright-mcp
+# ---- Web app: dependencies, build output, generated assets -----------------
+node_modules/
+web/dist/
+# Copied from node_modules by `npm install` (postinstall), ~37 MB
+web/public/duckdb-wasm/
+
+# ---- Secrets ----------------------------------------------------------------
+.env
+.env.*
