@@ -252,3 +252,51 @@ export async function shotSummaries(ids: string[]): Promise<ShotSummary[]> {
     ]
   })
 }
+
+/** The column names on shots.parquet, so filters on missing columns are hidden. */
+export async function shotColumns(): Promise<Set<string>> {
+  const rows = await query<{ column_name: string }>(`SELECT column_name FROM (DESCRIBE shots)`)
+  return new Set(rows.map((r) => r.column_name))
+}
+
+/**
+ * Every value of each list field, for the checklists. Columns come from the
+ * filter whitelist, never from input.
+ */
+export async function valuesFor(columns: Record<string, string>): Promise<Record<string, string[]>> {
+  const out: Record<string, string[]> = {}
+  await Promise.all(
+    Object.entries(columns).map(async ([key, column]) => {
+      const rows = await query<{ value: string | null }>(
+        `SELECT DISTINCT CAST(${column} AS VARCHAR) AS value
+         FROM shots s JOIN matches m USING (match_id)
+         WHERE ${column} IS NOT NULL ORDER BY value`,
+      )
+      out[key] = rows.map((r) => r.value).filter((v): v is string => v !== null)
+    }),
+  )
+  return out
+}
+
+/** The lowest and highest value of each number field, for the range hints. */
+export async function rangesFor(columns: Record<string, string>): Promise<Record<string, [number, number, boolean]>> {
+  const keys = Object.keys(columns)
+  if (!keys.length) return {}
+  // Lowest, highest, and whether every value is a whole number (a count).
+  const sql = keys
+    .map(
+      (k, i) =>
+        `CAST(MIN(${columns[k]}) AS DOUBLE) AS lo${i}, CAST(MAX(${columns[k]}) AS DOUBLE) AS hi${i}, ` +
+        `CAST(BOOL_AND(CAST(${columns[k]} AS DOUBLE) = ROUND(CAST(${columns[k]} AS DOUBLE))) AS INTEGER) AS int${i}`,
+    )
+    .join(', ')
+  const rows = await query<Record<string, number | null>>(`SELECT ${sql} FROM shots s JOIN matches m USING (match_id)`)
+  const row = rows[0] ?? {}
+  const out: Record<string, [number, number, boolean]> = {}
+  keys.forEach((k, i) => {
+    const lo = row[`lo${i}`]
+    const hi = row[`hi${i}`]
+    if (typeof lo === 'number' && typeof hi === 'number') out[k] = [lo, hi, row[`int${i}`] === 1]
+  })
+  return out
+}

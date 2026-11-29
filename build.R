@@ -5,7 +5,8 @@
 #    Reads the saved R files from the xG modelling pipeline (in data/) and
 #    writes five Parquet tables for the explorer and for ask.R:
 #
-#      shots.parquet          one row per shot, every open-data shot
+#      shots.parquet          one row per shot, every open-data shot, with
+#                             where the ball ended (end_x, end_y, end_z)
 #      freeze_frames.parquet  one row per player in a shot's freeze frame
 #      predictions.parquet    one row per modelled shot, xG from every model
 #      matches.parquet        one row per match
@@ -181,6 +182,26 @@ keeper_names <- frames |>
 
 in_cleaned <- cleaned |> select(id, off_cam, location.x.GK)
 
+# ---- Where the ball ended up ------------------------------------------------
+#
+# StatsBomb records where each shot ended as end_location: [x, y] or
+# [x, y, z]. z is the height in yards where the ball ended: on the goal line
+# for goals, posts and shots off target, where the keeper stopped it for
+# saves. Blocked and wayward shots have no z. There is no path in
+# between: no peak height, no curl, no speed reading.
+#
+# ball_speed is the one thing derived here: the straight distance on the
+# ground from the shot to its end, divided by the event's duration, in yards
+# per second. It is the same sum as StatsBombR's avevelocity. duration is
+# recorded loosely (some shots last a few hundredths of a second), so a few
+# per cent of values are impossible; the explorer only shows speeds between
+# 3 and 45 metres per second. It happens after the shot, so it is never a
+# model feature.
+
+end_part <- function(v, i) {
+  if (is.null(v) || length(v) < i) NA_real_ else as.numeric(v[[i]])
+}
+
 shots <- all_shots |>
   transmute(
     shot_id          = id,
@@ -195,6 +216,10 @@ shots <- all_shots |>
     under_pressure,
     x                = vapply(location, `[`, numeric(1), 1),
     y                = vapply(location, `[`, numeric(1), 2),
+    end_x            = vapply(shot.end_location, end_part, numeric(1), 1),
+    end_y            = vapply(shot.end_location, end_part, numeric(1), 2),
+    end_z            = vapply(shot.end_location, end_part, numeric(1), 3),
+    duration,
     shot_type        = shot.type.name,
     body_part        = shot.body_part.name,
     technique        = shot.technique.name,
@@ -217,6 +242,9 @@ shots <- all_shots |>
       TRUE                        ~ "Missing feature"
     )
   ) |>
+  mutate(ball_speed = ifelse(duration > 0,
+                             sqrt((end_x - x)^2 + (end_y - y)^2) / duration,
+                             NA_real_)) |>
   select(-competition_gender, -off_cam, -location.x.GK) |>
   left_join(keeper_names, by = "shot_id")
 
@@ -231,7 +259,8 @@ shots <- all_shots |>
 already_on_shot <- c("goal", "shot.statsbomb_xg", "match_id",
                      "shot.body_part.name", "play_pattern.name",
                      "shot.technique.name", "under_pressure", "minute",
-                     "period", "location.x", "location.y")
+                     "period", "location.x", "location.y",
+                     "duration", "avevelocity")
 
 flags <- c("gk_in_triangle", "shot.first_time", "shot.aerial_won",
            "shot.one_on_one", "shot.open_goal", "is_home", "weak_foot",
@@ -256,7 +285,8 @@ write_table(shots, "shots", paste(
   "CAST(second AS BIGINT) AS second, CAST(possession AS BIGINT) AS possession,",
   "CAST(event_index AS BIGINT) AS event_index,",
   "play_pattern, team, CAST(player_id AS BIGINT) AS player_id, player_name,",
-  "position, under_pressure, x, y, shot_type, body_part, technique, outcome,",
+  "position, under_pressure, x, y, end_x, end_y, end_z,",
+  "duration, ball_speed, shot_type, body_part, technique, outcome,",
   "goal, statsbomb_xg, has_freeze_frame, in_model_set, excluded_reason,",
   "player_name_GK,",
   paste0('"', feature_cols, '"', collapse = ", ")
@@ -361,6 +391,13 @@ print(q("
   SELECT excluded_reason, COUNT(*) AS shots
   FROM 'data/shots.parquet' WHERE NOT in_model_set
   GROUP BY 1 ORDER BY 2 DESC"))
+
+cat("\n--- Where the ball ended, by outcome ---\n\n")
+print(q("
+  SELECT outcome, COUNT(*) AS shots,
+         ROUND(AVG(CAST(end_z IS NOT NULL AS INT)), 3) AS has_height,
+         ROUND(MEDIAN(ball_speed * 0.9144 * 3.6), 0)  AS median_kmh
+  FROM 'data/shots.parquet' GROUP BY 1 ORDER BY 2 DESC"))
 
 cat("\n--- Brier score by model, test shots ---\n\n")
 print(q("

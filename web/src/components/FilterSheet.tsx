@@ -1,45 +1,41 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  FIELDS,
   addValue,
-  chipValue,
+  blankFilter,
+  featureColumn,
+  featureField,
+  fieldSpec,
   filterOnField,
-  menuFields,
+  isFeatureKey,
+  numberLimits,
+  pickerGroups,
   pillCount,
   removeValue,
   setFieldFilter,
-  setValues,
+  setTicked,
+  shownValue,
   splitList,
-  valuesOnField,
+  tickedValues,
   type FieldKey,
-  type FieldSpec,
   type Filter,
-  type Operator,
 } from '../filters'
+import { GROUPS, type GroupId } from '../features'
 import { prettyName, searchSuggestions, type Suggestion } from '../queries'
 import { hasPredictions } from '../db/duck'
 
-/** What the sheet has open inside it, if anything. */
-export type Editing = { kind: 'menu' } | { kind: 'edit'; field: FieldKey; preset?: string; fromShot?: boolean } | null
-
 /**
- * Fields filtered by exact values, one pill per value, ORed together. A pick
- * from a checklist or the search adds a pill; its x removes just that value.
+ * The filters.
+ *
+ * On a desktop they sit in a panel to the left of the pitch, as tall as the
+ * pitch. On a phone the same panel slides in from the left. "Add filter"
+ * opens a second sheet with every other field and all 54 model features;
+ * each one added gets a row in the panel to set it.
+ *
+ * Every change applies at once.
  */
-export const LIST_FIELDS: FieldKey[] = [
-  'competition',
-  'season',
-  'team',
-  'player',
-  'bodyPart',
-  'shotType',
-  'outcome',
-  'playPattern',
-  'excludedReason',
-]
 
-/** Fields with their own section, so "More filters" leaves them out. */
-const OWN_SECTION: FieldKey[] = ['competition', 'season', 'team', 'player', 'inModelSet', 'dataSplit']
+/** Fields with their own section in the panel, so the sheet leaves them out. */
+export const OWN_SECTION: FieldKey[] = ['gender', 'competition', 'season', 'team', 'player', 'inModelSet', 'dataSplit']
 
 /** Which field a search suggestion filters. */
 const SUGGESTION_FIELD: Record<Suggestion['kind'], FieldKey> = {
@@ -48,61 +44,217 @@ const SUGGESTION_FIELD: Record<Suggestion['kind'], FieldKey> = {
   Competition: 'competition',
 }
 
-type Props = {
-  open: boolean
-  onClose: () => void
+const PLURAL: Partial<Record<FieldKey, string>> = {
+  competition: 'competitions',
+  season: 'seasons',
+  team: 'teams',
+  player: 'players',
+}
+
+export type Options = Partial<Record<FieldKey, string[]>>
+export type Ranges = Partial<Record<FieldKey, [number, number, boolean]>>
+
+type PanelProps = {
   filters: Filter[]
   onChange: (next: Filter[]) => void
-  /** The real values of each closed-list field, for the checklists. */
-  options: Partial<Record<FieldKey, string[]>>
-  /** Shots matching the filters, for the "Show N shots" button. */
-  shotCount: number
-  editing: Editing
-  onEditing: (next: Editing) => void
+  /** The real values of each list field, for the checklists. */
+  options: Options
+  /** The lowest and highest value of each number field. */
+  ranges: Ranges
+  onAddFilter: () => void
+  searchRef?: React.RefObject<HTMLInputElement | null>
+}
+
+/** Everything in the panel, below its title. */
+export function FilterPanel({ filters, onChange, options, ranges, onAddFilter, searchRef }: PanelProps) {
+  const [open, setOpen] = useState<FieldKey | null>(null)
+  const ownRef = useRef<HTMLInputElement>(null)
+  const toggle = (f: FieldKey) => setOpen((cur) => (cur === f ? null : f))
+  const others = filters.filter((f) => !OWN_SECTION.includes(f.field))
+
+  // No headings: each control says what it is. The lists carry their name
+  // inside the button, and "More filters" stays pinned at the bottom.
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* The scrollbar's room is kept even when nothing scrolls, so opening a
+          list never changes the width of everything in the panel. */}
+      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        <div className="flex flex-col gap-2 pt-3 pr-0.5 pb-3 pl-3">
+          <SearchBox
+            inputRef={searchRef ?? ownRef}
+            onPick={(s) => onChange(addValue(filters, SUGGESTION_FIELD[s.kind], s.value))}
+            onFocus={() => setOpen(null)}
+          />
+          <ShotSetControl filters={filters} onChange={onChange} />
+          <GenderControl filters={filters} onChange={onChange} />
+          {(['competition', 'season', 'team', 'player'] as const).map((field) => (
+            <div key={field} className="flex flex-col gap-1.5">
+              <ListPicker
+                field={field}
+                label={fieldSpec(field).label}
+                filters={filters}
+                onChange={onChange}
+                options={options[field] ?? []}
+                open={open === field}
+                onToggle={() => toggle(field)}
+              />
+              <Pills field={field} filters={filters} onChange={onChange} />
+            </div>
+          ))}
+        </div>
+
+        {others.length > 0 && (
+          <div className="flex flex-col gap-2 border-t border-chalk/20 pt-2.5 pr-0.5 pb-3 pl-3">
+            <h3 className="m-0 text-[13px] font-semibold text-chalk/85">More filters</h3>
+            {others.map((f) => (
+              <FilterRow
+                key={f.id}
+                filter={f}
+                filters={filters}
+                onChange={onChange}
+                options={options[f.field] ?? []}
+                range={ranges[f.field]}
+                open={open === f.field}
+                onToggle={() => toggle(f.field)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="flex-none border-t border-chalk/25 bg-grass-deep/30 px-3 py-2.5">
+        <button
+          type="button"
+          onClick={onAddFilter}
+          aria-haspopup="dialog"
+          className="grass-btn h-10 w-full justify-center border-dashed border-chalk/60 bg-transparent font-semibold"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          More filters
+          {others.length > 0 && (
+            <span className="num ml-1 rounded-full bg-yellow px-1.5 text-[12px] leading-[18px] font-bold text-ink">{others.length}</span>
+          )}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** The panel beside the pitch on a desktop: title, clear, and the panel. */
+export function DockedFilters(props: PanelProps & { className?: string; style?: React.CSSProperties }) {
+  const { filters, onChange, className = '', style } = props
+  const applied = pillCount(filters)
+  return (
+    <aside
+      aria-labelledby="filters-title"
+      role="search"
+      className={`flex flex-col overflow-hidden rounded-xl border-2 border-chalk/55 bg-grass-deep/35 text-chalk ${className}`}
+      style={style}
+    >
+      <div className="flex flex-none items-center gap-2 border-b border-chalk/20 py-1 pr-1.5 pl-3">
+        <h2 id="filters-title" className="m-0 font-display text-[20px] font-bold">
+          Filters
+        </h2>
+        {applied > 0 && (
+          <span className="rounded-full bg-yellow px-2 py-0.5 text-[12px] font-bold text-ink">{applied} applied</span>
+        )}
+        <button
+          type="button"
+          disabled={filters.length === 0}
+          onClick={() => onChange([])}
+          className="ml-auto h-9 px-2 text-[14px] text-chalk underline underline-offset-[3px] disabled:opacity-40"
+        >
+          Clear all
+        </button>
+      </div>
+      <FilterPanel {...props} />
+    </aside>
+  )
 }
 
 /**
- * The filters, in a sheet that slides in from the left over a dimmed page.
- *
- * The title and the search stay pinned; the sections scroll beneath them.
- * Every change applies straight away, so "Show N shots" only closes the sheet.
+ * The panel as a sheet from the left, for phones, over a dimmed page.
+ * "Show N shots" only closes it.
  */
-export function FilterSheet({ open, onClose, filters, onChange, options, shotCount, editing, onEditing }: Props) {
-  const sheetRef = useRef<HTMLDivElement>(null)
+export function FilterDrawer({
+  open,
+  onClose,
+  shotCount,
+  ...props
+}: PanelProps & { open: boolean; onClose: () => void; shotCount: number }) {
+  const { filters, onChange } = props
   const searchRef = useRef<HTMLInputElement>(null)
-
-  // Focus the search as the sheet opens, unless something inside it was
-  // asked for, such as an editor opened from the shot sheet.
+  const applied = pillCount(filters)
   useEffect(() => {
     if (!open) return
-    const t = window.setTimeout(() => {
-      if (!editing) searchRef.current?.focus()
-      else sheetRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
-    }, 30)
+    const t = window.setTimeout(() => searchRef.current?.focus(), 30)
     return () => window.clearTimeout(t)
   }, [open])
+  return (
+    <Drawer open={open} onClose={onClose} label="Close filters" titleId="filters-title" width="min(380px,100vw)">
+      <div className="flex min-h-[52px] flex-none items-center gap-2 py-1.5 pr-1.5 pl-4">
+        <h2 id="filters-title" className="m-0 font-display text-[24px] font-bold">
+          Filters
+        </h2>
+        {applied > 0 && (
+          <span className="rounded-full bg-yellow px-2 py-0.5 text-[12px] font-bold text-ink">{applied} applied</span>
+        )}
+        <CloseButton label="Close filters" onClick={onClose} />
+      </div>
+      <FilterPanel {...props} searchRef={searchRef} />
+      <div className="flex flex-none items-center gap-3 border-t border-chalk/20 bg-[#0f3d21] px-4 pt-3 pb-4">
+        <button
+          type="button"
+          disabled={filters.length === 0}
+          onClick={() => onChange([])}
+          className="h-12 flex-none px-2 text-[14px] text-chalk underline underline-offset-[3px] disabled:opacity-50"
+        >
+          Clear all
+        </button>
+        <button type="button" onClick={onClose} className="chip h-12 flex-1 rounded-[10px] bg-yellow text-[15px] font-bold text-ink">
+          Show {shotCount.toLocaleString()} {shotCount === 1 ? 'shot' : 'shots'}
+        </button>
+      </div>
+    </Drawer>
+  )
+}
 
-  // Escape closes what is open inside the sheet, then the sheet. Listened
-  // for on the page, because removing a pill takes focus with it.
+/** A sheet from the left over a dimmed page, with Escape and a focus trap. */
+function Drawer({
+  open,
+  onClose,
+  label,
+  titleId,
+  width,
+  z = 60,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  label: string
+  titleId: string
+  width: string
+  z?: number
+  children: React.ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       e.preventDefault()
-      if (editing) onEditing(null)
-      else onClose()
+      onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [open, editing, onEditing, onClose])
+  }, [open, onClose])
 
-  // Keep the keyboard inside the sheet while it is open.
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== 'Tab' || !sheetRef.current) return
+    if (e.key !== 'Tab' || !ref.current) return
     const focusable = [
-      ...sheetRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      ),
+      ...ref.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select, [tabindex]:not([tabindex="-1"])'),
     ].filter((el) => el.offsetParent !== null)
     const first = focusable[0]
     const last = focusable[focusable.length - 1]
@@ -116,16 +268,12 @@ export function FilterSheet({ open, onClose, filters, onChange, options, shotCou
     }
   }
 
-  const applied = pillCount(filters)
-  const toggle = (field: FieldKey) =>
-    onEditing(editing?.kind === 'edit' && editing.field === field ? null : { kind: 'edit', field })
-  const editingField = editing?.kind === 'edit' ? editing.field : null
-
   return (
     <div
       aria-hidden={!open}
-      className="fixed inset-0 z-[60]"
+      className="fixed inset-0"
       style={{
+        zIndex: z,
         visibility: open ? 'visible' : 'hidden',
         pointerEvents: open ? 'auto' : 'none',
         transition: `visibility 0s linear ${open ? '0s' : '.25s'}`,
@@ -135,151 +283,175 @@ export function FilterSheet({ open, onClose, filters, onChange, options, shotCou
         type="button"
         tabIndex={-1}
         onClick={onClose}
-        aria-label="Close filters"
+        aria-label={label}
         className="slide absolute inset-0 border-0 bg-grass-deep/55 p-0"
         style={{ opacity: open ? 1 : 0 }}
       />
       <div
-        ref={sheetRef}
+        ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="filters-title"
+        aria-labelledby={titleId}
         onKeyDown={onKeyDown}
-        className="slide absolute inset-y-0 left-0 flex w-[min(380px,100vw)] flex-col border-r-[3px] border-yellow bg-[#17592f] text-chalk shadow-[12px_0_40px_rgba(6,20,11,0.45)]"
-        style={{ transform: open ? 'none' : 'translateX(-105%)' }}
+        className="slide absolute inset-y-0 left-0 flex flex-col border-r-[3px] border-yellow bg-[#17592f] text-chalk shadow-[12px_0_40px_rgba(6,20,11,0.45)]"
+        style={{ width, transform: open ? 'none' : 'translateX(-105%)' }}
       >
-        {/* Pinned: title and search. */}
-        <div role="search" className="flex flex-none flex-col">
-          <div className="flex min-h-[52px] items-center gap-2 py-1.5 pr-1.5 pl-4">
-            <h2 id="filters-title" className="m-0 font-display text-[24px] font-bold">
-              Filters
-            </h2>
-            {applied > 0 && (
-              <span className="rounded-full bg-yellow px-2 py-0.5 text-[12px] font-bold text-ink">
-                {applied} applied
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close filters"
-              className="grass-btn ml-auto size-11 justify-center border-0 bg-transparent p-0"
-            >
-              <CrossIcon size={18} />
-            </button>
-          </div>
-          <Section title="Search" first>
-            <SearchBox
-              inputRef={searchRef}
-              onPick={(s) => onChange(addValue(filters, SUGGESTION_FIELD[s.kind], s.value))}
-              onFocus={() => {
-                if (editing) onEditing(null)
-              }}
-            />
-          </Section>
-        </div>
-
-        {/* Scrolls: everything else. */}
-        <div className="relative min-h-0 flex-1">
-          <div className="h-full overflow-y-auto pb-6">
-            <Section title="Shots">
-              <ShotSetControl filters={filters} onChange={onChange} />
-            </Section>
-
-            {(['competition', 'season'] as const).map((field) => {
-              const values = valuesOnField(filters, field)
-              const word = field === 'competition' ? ['competition', 'competitions'] : ['season', 'seasons']
-              const label = values.length
-                ? `${values.length} ${values.length === 1 ? word[0] : word[1]}`
-                : `All ${word[1]}`
-              return (
-                <Section key={field} title={FIELDS[field].label} note={values.length > 1 ? 'any of' : undefined}>
-                  <DropdownButton
-                    label={label}
-                    active={values.length > 0}
-                    expanded={editingField === field}
-                    onClick={() => toggle(field)}
-                  />
-                  {editingField === field && (
-                    <Checklist
-                      field={field}
-                      values={values}
-                      options={options[field] ?? []}
-                      onChange={(next) => onChange(setValues(filters, field, next))}
-                      onDone={() => onEditing(null)}
-                    />
-                  )}
-                  <Pills field={field} filters={filters} onChange={onChange} />
-                </Section>
-              )
-            })}
-
-            {(['team', 'player'] as const).map((field) => {
-              const values = valuesOnField(filters, field)
-              return (
-                <Section key={field} title={FIELDS[field].label} note={values.length > 1 ? 'any of' : undefined}>
-                  {values.length ? (
-                    <Pills field={field} filters={filters} onChange={onChange} />
-                  ) : (
-                    <span className="text-[14px] text-chalk/85">Any {field}</span>
-                  )}
-                </Section>
-              )
-            })}
-
-            <Section title="More filters">
-              <MoreFilters
-                filters={filters}
-                options={options}
-                editing={editing}
-                onEditing={onEditing}
-                onChange={onChange}
-              />
-            </Section>
-          </div>
-          {/* A soft fade says there is more below. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-[#17592f]/0 to-[#17592f]"
-          />
-        </div>
-
-        <div className="flex flex-none items-center gap-3 border-t border-chalk/20 bg-[#0f3d21] px-4 pt-3 pb-4">
-          <button
-            type="button"
-            disabled={filters.length === 0}
-            onClick={() => {
-              onChange([])
-              onEditing(null)
-            }}
-            className="h-12 flex-none px-2 text-[14px] text-chalk underline underline-offset-[3px] disabled:opacity-50"
-          >
-            Clear all
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="chip h-12 flex-1 rounded-[10px] bg-yellow text-[15px] font-bold text-ink"
-          >
-            Show {shotCount.toLocaleString()} {shotCount === 1 ? 'shot' : 'shots'}
-          </button>
-        </div>
+        {children}
       </div>
     </div>
   )
 }
 
-/** The icon button that opens the sheet, with a count of what is applied. */
+function CloseButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} className="grass-btn ml-auto size-11 justify-center border-0 bg-transparent p-0">
+      <CrossIcon size={18} />
+    </button>
+  )
+}
+
+/**
+ * Every field that is not in the panel already, and all 54 model features
+ * by group. Each one switches a row in the panel on or off.
+ */
+export function AddFilterSheet({
+  open,
+  onClose,
+  filters,
+  onChange,
+  columns,
+}: {
+  open: boolean
+  onClose: () => void
+  filters: Filter[]
+  onChange: (next: Filter[]) => void
+  /** Columns on shots.parquet; a feature without one is left out. */
+  columns: Set<string> | null
+}) {
+  const [q, setQ] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const t = window.setTimeout(() => inputRef.current?.focus(), 30)
+    return () => window.clearTimeout(t)
+  }, [open])
+
+  type Item = { field: FieldKey; label: string; hint: string; mono: boolean }
+  const groups = useMemo(() => {
+    const has = (field: FieldKey) => {
+      const col = featureColumn(field)
+      return !col || !columns || columns.has(col)
+    }
+    return pickerGroups(OWN_SECTION).map(({ group, fields }) => {
+      const items: Item[] =
+        group in GROUPS
+          ? GROUPS[group as GroupId].features.map((f) => ({ field: featureField(f), label: f.name, hint: f.description, mono: true }))
+          : fields.map((field) => ({ field, label: fieldSpec(field).label, hint: fieldSpec(field).hint, mono: false }))
+      return { group, items: items.filter((i) => has(i.field)) }
+    })
+  }, [columns])
+
+  const needle = q.trim().toLowerCase()
+  const added = filters.filter((f) => !OWN_SECTION.includes(f.field)).length
+
+  return (
+    <Drawer open={open} onClose={onClose} label="Close" titleId="add-filter-title" width="min(440px,100vw)" z={70}>
+      <div className="flex min-h-[52px] flex-none items-center gap-2 py-1.5 pr-1.5 pl-4">
+        <h2 id="add-filter-title" className="m-0 font-display text-[24px] font-bold">
+          Add filters
+        </h2>
+        <CloseButton label="Close" onClick={onClose} />
+      </div>
+      <div className="flex-none px-4 pb-3">
+        <label className="flex h-10 items-center gap-2 rounded-lg border border-chalk/35 bg-chalk/10 px-3 focus-within:border-2 focus-within:border-yellow focus-within:px-[11px]">
+          <SearchIcon />
+          <span className="sr-only">Find a field or feature</span>
+          <input
+            ref={inputRef}
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && q) {
+                e.preventDefault()
+                setQ('')
+              }
+            }}
+            placeholder="Find a field or feature"
+            className="on-grass min-w-0 flex-1 border-0 bg-transparent text-[14px] text-chalk outline-none"
+          />
+        </label>
+      </div>
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto border-t border-chalk/15 pb-6">
+        {groups.map(({ group, items }) => {
+          const shown = needle ? items.filter((i) => `${i.label} ${i.hint}`.toLowerCase().includes(needle)) : items
+          if (!shown.length) return null
+          const g = group in GROUPS ? GROUPS[group as GroupId] : null
+          return (
+            <div key={group} className="flex flex-col px-3 pt-3">
+              <h3 className="m-0 flex items-center gap-2 px-1 pb-1.5 text-[13px] font-semibold tracking-[0.02em] text-chalk/90">
+                {g && <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: g.colour, boxShadow: '0 0 0 1.5px rgba(246,248,241,.7)' }} />}
+                {g ? g.label : group === 'Shot' ? 'The shot' : 'xG'}
+              </h3>
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {shown.map((i) => {
+                  const on = !!filterOnField(filters, i.field)
+                  return (
+                    <li key={`${group}:${i.label}`}>
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => onChange(setFieldFilter(filters, i.field, on ? null : blankFilter(i.field)))}
+                        className={`chip flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ${
+                          on ? 'bg-chalk text-ink' : 'bg-chalk/10 text-chalk hover:bg-chalk/15'
+                        }`}
+                      >
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className={`truncate font-semibold ${i.mono ? 'font-mono text-[13px]' : 'text-[14px]'}`}>{i.label}</span>
+                          <span className={`text-[12px] leading-snug ${on ? 'text-muted' : 'text-chalk/80'}`}>{i.hint}</span>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={`grid size-7 flex-none place-items-center rounded-full ${on ? 'bg-grass text-chalk' : 'border border-chalk/50'}`}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                            <path d={on ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 5v14M5 12h14'} />
+                          </svg>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )
+        })}
+      </div>
+      <div className="flex flex-none items-center gap-3 border-t border-chalk/20 bg-[#0f3d21] px-4 pt-3 pb-4">
+        <span className="flex-1 text-[14px] text-chalk/85">
+          {added} {added === 1 ? 'filter' : 'filters'} in the panel
+        </span>
+        <button type="button" onClick={onClose} className="chip h-11 rounded-[10px] bg-yellow px-6 text-[15px] font-bold text-ink">
+          Done
+        </button>
+      </div>
+    </Drawer>
+  )
+}
+
+/** The icon button that opens the filters on a phone, with a count. */
 export function FilterButton({
   count,
   expanded,
   onClick,
   buttonRef,
+  className = '',
 }: {
   count: number
   expanded: boolean
   onClick: () => void
   buttonRef?: React.Ref<HTMLButtonElement>
+  className?: string
 }) {
   return (
     <button
@@ -292,7 +464,7 @@ export function FilterButton({
       title="Filters"
       className={`grass-btn relative size-11 flex-none justify-center rounded-[10px] border-2 bg-grass-deep/35 p-0 sm:size-14 sm:rounded-xl ${
         count ? 'border-yellow' : 'border-chalk/55'
-      }`}
+      } ${className}`}
     >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
         <path d="M4 6h16M7 12h10M10 18h4" />
@@ -309,87 +481,66 @@ export function FilterButton({
   )
 }
 
-function Section({
-  title,
-  note,
-  first,
-  children,
-}: {
-  title: string
-  note?: string
-  first?: boolean
-  children: React.ReactNode
-}) {
+const segment = (active: boolean) =>
+  `h-8 min-w-0 flex-1 whitespace-nowrap rounded-md px-2 text-[14px] font-semibold transition-colors ${
+    active ? 'bg-yellow text-ink' : 'text-chalk hover:bg-chalk/15'
+  }`
+const segmentGroup = 'flex w-full gap-0.5 rounded-lg border border-chalk/35 bg-chalk/10 p-[3px]'
+
+/** All, men's or women's competitions. */
+function GenderControl({ filters, onChange }: { filters: Filter[]; onChange: (next: Filter[]) => void }) {
+  const f = filterOnField(filters, 'gender')
+  const picked = f?.operator === 'anyOf' ? splitList(f.value) : []
+  const current = picked.length === 1 ? picked[0] : 'all'
   return (
-    <div className={`flex flex-col gap-2 px-4 py-3 ${first ? '' : 'border-t border-chalk/15'}`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="m-0 text-[15px] font-semibold tracking-[0.02em]">{title}</h3>
-        {note && <span className="text-[13px] text-chalk/85">{note}</span>}
-      </div>
-      {children}
+    <div role="group" aria-label="Men or women" className={segmentGroup}>
+      {(
+        [
+          ['all', 'Both'],
+          ['male', "Men's"],
+          ['female', "Women's"],
+        ] as const
+      ).map(([v, label]) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={current === v}
+          onClick={() => onChange(setFieldFilter(filters, 'gender', v === 'all' ? null : { operator: 'anyOf', value: v }))}
+          className={segment(current === v)}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   )
 }
 
-/** One removable pill per value on a field. */
-function Pills({
-  field,
-  filters,
-  onChange,
-  prefix,
-}: {
-  field: FieldKey
-  filters: Filter[]
-  onChange: (next: Filter[]) => void
-  prefix?: string
-}) {
-  const values = valuesOnField(filters, field)
+/** One removable pill per value picked, or left out, on a field. */
+function Pills({ field, filters, onChange }: { field: FieldKey; filters: Filter[]; onChange: (next: Filter[]) => void }) {
+  const f = filterOnField(filters, field)
+  if (!f || (f.operator !== 'anyOf' && f.operator !== 'noneOf')) return null
+  const values = splitList(f.value)
   if (!values.length) return null
+  const not = f.operator === 'noneOf'
   return (
     <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
       {values.map((v) => (
         <li key={v} className="max-w-full">
-          <Pill
-            label={field === 'competition' ? prettyName(v) : v}
-            prefix={prefix}
-            onRemove={() => onChange(removeValue(filters, field, v))}
-          />
+          <Pill label={`${not ? 'Not ' : ''}${shownValue(field, v)}`} onRemove={() => onChange(removeValue(filters, field, v))} />
         </li>
       ))}
     </ul>
   )
 }
 
-function Pill({
-  label,
-  prefix,
-  onRemove,
-  onEdit,
-}: {
-  label: string
-  prefix?: string
-  onRemove: () => void
-  onEdit?: () => void
-}) {
-  const full = prefix ? `${prefix}: ${label}` : label
-  const text = (
-    <>
-      {prefix && <span className="font-medium text-muted">{prefix}:</span>} {label}
-    </>
-  )
+function Pill({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span title={full} className="inline-flex h-8 max-w-full items-center rounded-full bg-chalk pl-3 text-[14px] font-semibold text-ink">
-      {onEdit ? (
-        <button type="button" onClick={onEdit} className="chip min-w-0 truncate text-left" aria-label={`Edit ${full}`}>
-          {text}
-        </button>
-      ) : (
-        <span className="min-w-0 truncate">{text}</span>
-      )}
+    <span title={label} className="inline-flex h-8 max-w-full items-center rounded-full bg-chalk pl-3 text-[14px] font-semibold text-ink">
+      <span className="min-w-0 truncate">{label}</span>
       <button
         type="button"
         onClick={onRemove}
-        aria-label={`Remove ${full}`}
+        aria-label={`Remove ${label}`}
         className="chip ml-0.5 grid size-8 flex-none place-items-center rounded-full text-ink-soft hover:bg-ink/10"
       >
         <CrossIcon size={12} />
@@ -398,116 +549,481 @@ function Pill({
   )
 }
 
+/** "All teams", "Liverpool", "3 teams", "All except Penalty". */
+function summary(field: FieldKey, filters: Filter[]): string {
+  const plural = PLURAL[field]
+  const f = filterOnField(filters, field)
+  const values = f ? splitList(f.value) : []
+  if (!f || !values.length) return 'All'
+  const one = (v: string) => shownValue(field, v)
+  if (f.operator === 'noneOf') return `All except ${values.length === 1 ? one(values[0]!) : `${values.length} ${plural ?? 'values'}`}`
+  return values.length === 1 ? one(values[0]!) : `${values.length} ${plural ?? 'values'}`
+}
+
+/** A dropdown of a field's values, with search, select all, deselect all and invert. */
+function ListPicker({
+  field,
+  label,
+  filters,
+  onChange,
+  options,
+  open,
+  onToggle,
+  keepRow = false,
+  trailing,
+  mono = false,
+}: {
+  field: FieldKey
+  /** The field's name, shown inside the button. */
+  label?: string
+  filters: Filter[]
+  onChange: (next: Filter[]) => void
+  options: string[]
+  open: boolean
+  onToggle: () => void
+  /** Leave an empty filter rather than none, so the row stays. */
+  keepRow?: boolean
+  /** Shown beside the button, such as a remove button. */
+  trailing?: React.ReactNode
+  /** The label is a model feature's name. */
+  mono?: boolean
+}) {
+  const f = filterOnField(filters, field)
+  const active = !!f && splitList(f.value).length > 0
+  return (
+    <>
+      <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        title={label}
+        className={`grass-btn h-[38px] min-w-0 flex-1 gap-2 ${active || open ? 'border-yellow' : ''}`}
+      >
+        {label && <span className={`min-w-0 truncate text-left text-chalk/85 ${mono ? 'font-mono text-[13px]' : ''}`}>{label}</span>}
+        <span className={`ml-auto max-w-[60%] flex-none truncate text-right ${active ? 'font-semibold' : ''}`}>{summary(field, filters)}</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}>
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      {trailing}
+      </div>
+      {open && (
+        <Checklist
+          field={field}
+          filters={filters}
+          options={options}
+          onChange={(ticked, all) => onChange(setTicked(filters, field, ticked, all, keepRow))}
+          onDone={onToggle}
+        />
+      )}
+    </>
+  )
+}
+
 /**
- * Body part, play pattern, distance and the rest: a pill for each, then
- * "Add filter", which lists the fields and opens the editor for one.
+ * Tick values on or off, applied at once. A search narrows the list, and
+ * the three actions work on what the search shows.
  */
-function MoreFilters({
+function Checklist({
+  field,
   filters,
   options,
-  editing,
-  onEditing,
   onChange,
+  onDone,
 }: {
+  field: FieldKey
   filters: Filter[]
-  options: Partial<Record<FieldKey, string[]>>
-  editing: Editing
-  onEditing: (next: Editing) => void
-  onChange: (next: Filter[]) => void
+  options: string[]
+  onChange: (ticked: string[], all: string[]) => void
+  onDone: () => void
 }) {
-  const others = filters.filter((f) => !OWN_SECTION.includes(f.field))
-  const editingField = editing?.kind === 'edit' && !OWN_SECTION.includes(editing.field) ? editing.field : null
+  const [q, setQ] = useState('')
+  const f = filterOnField(filters, field)
+  const picked = f ? splitList(f.value) : []
+  const all = useMemo(() => [...picked.filter((v) => !options.includes(v)), ...options], [options, f?.value])
+  // Ticking every value is the same as no filter, which would show as
+  // nothing ticked. The last ticks made here are kept to show, for as long
+  // as the filter is still the one they made.
+  const [local, setLocal] = useState<string[] | null>(null)
+  const made = local ? filterOnField(setTicked(filters, field, local, all, true), field) : undefined
+  const current = f && f.value.trim() ? `${f.operator}:${f.value}` : ''
+  const fresh = local !== null && (made && made.value.trim() ? `${made.operator}:${made.value}` : '') === current
+  const ticked = fresh ? local : tickedValues(filters, field, all)
+  const on = new Set(ticked)
+  const needle = q.trim().toLowerCase()
+  const shown = needle ? all.filter((v) => shownValue(field, v).toLowerCase().includes(needle)) : all
+  // Seasons are a short list in order, so they get no search.
+  const big = all.length > 12 && field !== 'season'
+
+  const emit = (next: string[]) => {
+    setLocal(next)
+    onChange(next, all)
+  }
+  const shownSet = new Set(shown)
+  const action = 'chalk-btn h-8 rounded-md px-2 text-[13px] font-semibold text-grass underline-offset-2 hover:underline'
+
+  return (
+    <div role="group" aria-label={`${fieldSpec(field).label} values`} className="flex flex-col gap-1.5 rounded-xl border border-line bg-white p-2 text-ink">
+      {big && (
+        <label className="flex h-9 items-center gap-2 rounded-lg border border-[#c9d6cc] px-2.5 focus-within:border-2 focus-within:border-grass focus-within:px-[9px]">
+          <SearchIcon />
+          <span className="sr-only">Search {fieldSpec(field).label.toLowerCase()}</span>
+          <input
+            type="search"
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && q) {
+                e.preventDefault()
+                e.stopPropagation()
+                setQ('')
+              }
+            }}
+            placeholder={`Search ${all.length.toLocaleString()} ${PLURAL[field] ?? 'values'}`}
+            className="min-w-0 flex-1 border-0 bg-transparent text-[14px] outline-none"
+          />
+        </label>
+      )}
+      <div className="flex flex-wrap items-center gap-x-1">
+        <button type="button" className={action} onClick={() => emit([...new Set([...ticked, ...shown])])}>
+          Select all
+        </button>
+        <button type="button" className={action} onClick={() => emit(ticked.filter((v) => !shownSet.has(v)))}>
+          Deselect all
+        </button>
+        <button
+          type="button"
+          className={action}
+          title="Swap ticked and unticked, such as every outcome but Goal"
+          onClick={() => emit([...ticked.filter((v) => !shownSet.has(v)), ...shown.filter((v) => !on.has(v))])}
+        >
+          Invert
+        </button>
+        <span className="num ml-auto pr-1 text-[12px] text-muted">
+          {ticked.length.toLocaleString()} of {all.length.toLocaleString()}
+        </span>
+      </div>
+      <div className="thin-scroll flex max-h-[260px] flex-col gap-px overflow-y-auto">
+        {shown.length === 0 && <span className="px-2 py-1 text-[13px] text-muted">{all.length ? 'Nothing matches.' : 'No values found.'}</span>}
+        {shown.map((o) => {
+          const is = on.has(o)
+          return (
+            <label
+              key={o}
+              className={`chalk-btn flex min-h-[36px] flex-none cursor-pointer items-center gap-2.5 rounded-md px-2 text-[14px] ${is ? 'font-semibold' : ''}`}
+              style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 36px' }}
+            >
+              <input
+                type="checkbox"
+                checked={is}
+                onChange={() => emit(is ? ticked.filter((v) => v !== o) : [...ticked, o])}
+                className="size-[18px] flex-none accent-grass"
+              />
+              <span className="min-w-0">{shownValue(field, o)}</span>
+            </label>
+          )
+        })}
+      </div>
+      <button type="button" onClick={onDone} className="h-9 self-end rounded-lg bg-grass px-4 text-[14px] font-semibold text-chalk">
+        Done
+      </button>
+    </div>
+  )
+}
+
+/**
+ * One added filter in the panel, on one line: its name, its control and a
+ * remove button. A list opens its checklist underneath.
+ */
+function FilterRow({
+  filter,
+  filters,
+  onChange,
+  options,
+  range,
+  open,
+  onToggle,
+}: {
+  filter: Filter
+  filters: Filter[]
+  onChange: (next: Filter[]) => void
+  options: string[]
+  range?: [number, number, boolean]
+  open: boolean
+  onToggle: () => void
+}) {
+  const spec = fieldSpec(filter.field)
+  const mono = isFeatureKey(filter.field)
+  const remove = (
+    <button
+      type="button"
+      onClick={() => onChange(setFieldFilter(filters, filter.field, null))}
+      aria-label={`Remove the ${spec.label} filter`}
+      className="grid size-8 flex-none place-items-center rounded-md text-chalk/80 hover:bg-chalk/15 hover:text-chalk"
+    >
+      <CrossIcon size={13} />
+    </button>
+  )
+  if (spec.kind === 'text') {
+    return (
+      <div className="flex flex-col gap-1.5">
+        <ListPicker
+          field={filter.field}
+          label={spec.label}
+          mono={mono}
+          filters={filters}
+          onChange={onChange}
+          options={options}
+          open={open}
+          onToggle={onToggle}
+          keepRow
+          trailing={remove}
+        />
+      </div>
+    )
+  }
+  const name = (
+    <span title={`${spec.label}: ${spec.hint}`} className={`min-w-0 flex-1 truncate ${mono ? 'font-mono text-[13px]' : 'text-[14px]'}`}>
+      {spec.label}
+    </span>
+  )
+  if (spec.kind === 'boolean') {
+    return (
+      <div className="flex items-center gap-1">
+      <div className="flex h-[38px] min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-chalk/35 bg-chalk/10 pr-1 pl-3">
+        {name}
+        <div role="group" aria-label={spec.label} className="flex flex-none gap-0.5 rounded-md bg-chalk/10 p-0.5">
+          {(
+            [
+              ['true', 'Yes'],
+              ['false', 'No'],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={filter.value === v}
+              onClick={() => onChange(setFieldFilter(filters, filter.field, { operator: 'is', value: filter.value === v ? '' : v }))}
+              className={`h-7 rounded px-2.5 text-[13px] font-semibold ${filter.value === v ? 'bg-yellow text-ink' : 'text-chalk hover:bg-chalk/15'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {remove}
+      </div>
+    )
+  }
+  return (
+    <div className="flex items-center gap-1">
+      <div className="flex h-[38px] min-w-0 flex-1 items-center gap-1 rounded-lg border border-chalk/35 bg-chalk/10 pr-1 pl-3">
+        {name}
+        <RangeRow filter={filter} filters={filters} onChange={onChange} range={range} />
+      </div>
+      {remove}
+    </div>
+  )
+}
+
+/** The comparisons a number filter can make, as symbols, the way Grafana shows them. */
+type Op = '=' | '!=' | '<' | '<=' | '>' | '>=' | 'between' | 'notBetween'
+
+/**
+ * Worded as Grafana's "Filter data by values" conditions (Is greater, Is
+ * lower or equal, Is between and so on), with the minute saying before and
+ * after instead.
+ */
+function opMenu(words?: readonly [string, string]): { op: Op; symbol: string; label: string }[] {
+  const time = !!words
+  return [
+    { op: 'between', symbol: '↔', label: 'Is between' },
+    { op: 'notBetween', symbol: '↮', label: 'Is not between' },
+    { op: '<', symbol: '<', label: time ? 'Is before' : 'Is lower' },
+    { op: '<=', symbol: '≤', label: time ? 'Is before or at' : 'Is lower or equal' },
+    { op: '>', symbol: '>', label: time ? 'Is after' : 'Is greater' },
+    { op: '>=', symbol: '≥', label: time ? 'Is after or at' : 'Is greater or equal' },
+    { op: '=', symbol: '=', label: 'Is equal' },
+    { op: '!=', symbol: '≠', label: 'Is not equal' },
+  ]
+}
+
+/**
+ * A number on one line: a symbol button that opens a small menu of
+ * comparisons, then one box, or two for a range. Applied as it is typed; a
+ * half-filled range filters nothing yet.
+ */
+function RangeRow({
+  filter,
+  filters,
+  onChange,
+  range,
+}: {
+  filter: Filter
+  filters: Filter[]
+  onChange: (next: Filter[]) => void
+  range?: [number, number, boolean]
+}) {
+  const spec = fieldSpec(filter.field)
+  const menu = opMenu(spec.words)
+  const op = (menu.some((m) => m.op === filter.operator) ? filter.operator : 'between') as Op
+  const current = menu.find((m) => m.op === op)!
+  const two = op === 'between' || op === 'notBetween'
+  const a = filter.value
+  const b = filter.value2 ?? ''
+  const [menuAt, setMenuAt] = useState<{ top: number; left: number } | null>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const set = (next: Op, lo: string, hi: string) =>
+    onChange(
+      setFieldFilter(filters, filter.field, next === 'between' || next === 'notBetween' ? { operator: next, value: lo, value2: hi } : { operator: next, value: lo }),
+    )
+
+  // Close the menu on a click elsewhere, Escape, or a scroll.
+  useEffect(() => {
+    if (!menuAt) return
+    const close = (e: Event) => {
+      if (e instanceof MouseEvent && (menuRef.current?.contains(e.target as Node) || btnRef.current?.contains(e.target as Node))) return
+      setMenuAt(null)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      setMenuAt(null)
+      btnRef.current?.focus()
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('scroll', close, true)
+    document.addEventListener('keydown', onKey, true)
+    menuRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('scroll', close, true)
+      document.removeEventListener('keydown', onKey, true)
+    }
+  }, [menuAt])
+
+  const lim = numberLimits(filter.field, range)
+  const fmt = (n: number) => String(Number.isInteger(n) ? n : Number(n.toFixed(2)))
+  const unit = spec.unit ? ` ${spec.unit}` : ''
+  const span = lim.min != null && lim.max != null ? `${fmt(lim.min)} to ${fmt(lim.max)}${unit}` : ''
+  // A number typed outside the range is pulled back into it on leaving the box.
+  const clamp = (v: string) => {
+    const n = Number(v)
+    if (!v.trim() || !Number.isFinite(n)) return v
+    const lo = lim.min ?? -Infinity
+    const hi = lim.max ?? Infinity
+    return n < lo ? String(lo) : n > hi ? String(hi) : v
+  }
+  const limits = { min: lim.min, max: lim.max, step: lim.step, title: span ? `From ${span}, in steps of ${lim.step}` : undefined }
+  const box =
+    'num h-7 w-[54px] min-w-0 flex-none rounded-md border border-chalk/35 bg-chalk/10 px-1.5 text-[13px] text-chalk on-grass outline-none focus:border-yellow [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
 
   return (
     <>
-      {others.length > 0 && (
-        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-          {others.flatMap((f) => {
-            const label = FIELDS[f.field].label
-            if (f.operator === 'anyOf') {
-              return splitList(f.value).map((v) => (
-                <li key={`${f.id}:${v}`} className="max-w-full">
-                  <Pill label={v} prefix={label} onRemove={() => onChange(removeValue(filters, f.field, v))} />
-                </li>
-              ))
-            }
-            return [
-              <li key={f.id} className="max-w-full">
-                <Pill
-                  label={chipValue(f)}
-                  prefix={label}
-                  onEdit={() => onEditing({ kind: 'edit', field: f.field })}
-                  onRemove={() => onChange(setFieldFilter(filters, f.field, null))}
-                />
-              </li>,
-            ]
-          })}
-        </ul>
-      )}
-
       <button
+        ref={btnRef}
         type="button"
-        onClick={() => onEditing(editing?.kind === 'menu' ? null : { kind: 'menu' })}
-        aria-expanded={editing?.kind === 'menu'}
-        className="grass-btn h-9 max-w-[296px] self-start border-dashed border-chalk/60 bg-transparent"
+        aria-haspopup="menu"
+        aria-expanded={!!menuAt}
+        aria-label={`Comparison: ${current.label}`}
+        title={current.label}
+        onClick={() => {
+          if (menuAt) return setMenuAt(null)
+          const r = btnRef.current?.getBoundingClientRect()
+          if (r) setMenuAt({ top: r.bottom + 4, left: r.left })
+        }}
+        className={`grid h-7 w-8 flex-none place-items-center rounded-md border text-[15px] leading-none font-bold ${
+          menuAt ? 'border-yellow bg-chalk/20' : 'border-chalk/35 bg-chalk/10 hover:bg-chalk/20'
+        }`}
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        Add filter
+        {current.symbol}
       </button>
-
-      {editing?.kind === 'menu' && (
-        <div role="menu" aria-label="Filter by" className="max-w-[296px] overflow-hidden rounded-xl border border-line bg-white p-1.5 text-ink">
-          {menuFields().map(({ group, fields }, gi) => {
-            const shown = fields.filter((f) => !OWN_SECTION.includes(f))
-            if (!shown.length) return null
-            return (
-              <div key={group} className={gi ? 'mt-1 border-t border-rule pt-1' : ''}>
-                <div className="px-2 pt-2 pb-1 text-[12px] font-semibold text-muted">{group}</div>
-                {shown.map((field, i) => (
-                  <button
-                    key={field}
-                    type="button"
-                    role="menuitem"
-                    data-autofocus={gi === 0 && i === 0 ? true : undefined}
-                    className="chalk-btn flex h-[38px] w-full items-center justify-between rounded-md px-2 text-left text-[14px]"
-                    onClick={() => onEditing({ kind: 'edit', field })}
-                  >
-                    {FIELDS[field].label}
-                    {filterOnField(filters, field) && <span className="text-[13px] text-[#5b6f61]">applied</span>}
-                  </button>
-                ))}
-              </div>
-            )
-          })}
+      <input
+        type="number"
+        aria-label={two ? `From${unit}` : `${current.label}${unit}`}
+        value={a}
+        {...limits}
+        placeholder={lim.min != null && lim.max != null ? fmt(two || op.startsWith('>') ? lim.min : lim.max) : ''}
+        onChange={(e) => set(op, e.target.value, b)}
+        onBlur={() => clamp(a) !== a && set(op, clamp(a), b)}
+        className={box}
+      />
+      {two && (
+        <>
+          <span aria-hidden="true" className="text-[13px] text-chalk/80">–</span>
+          <input
+            type="number"
+            aria-label={`To${unit}`}
+            value={b}
+            {...limits}
+            placeholder={lim.max != null ? fmt(lim.max) : ''}
+            onChange={(e) => set(op, a, e.target.value)}
+            onBlur={() => clamp(b) !== b && set(op, a, clamp(b))}
+            className={box}
+          />
+        </>
+      )}
+      {menuAt && (
+        <div
+          ref={menuRef}
+          role="menu"
+          aria-label="Compare"
+          className="fixed z-[80] flex w-[190px] flex-col rounded-lg border border-line bg-white p-1 text-ink shadow-[0_12px_32px_rgba(6,20,11,0.35)]"
+          style={{ top: menuAt.top, left: menuAt.left }}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+            e.preventDefault()
+            const items = [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])]
+            const i = items.indexOf(document.activeElement as HTMLElement)
+            items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
+          }}
+        >
+          {menu.map((m) => (
+            <button
+              key={m.op}
+              type="button"
+              role="menuitemradio"
+              aria-checked={m.op === op}
+              onClick={() => {
+                const nowTwo = m.op === 'between' || m.op === 'notBetween'
+                // A range keeps both numbers; one box keeps the first.
+                set(m.op, a, nowTwo ? (two ? b : a) : '')
+                setMenuAt(null)
+                btnRef.current?.focus()
+              }}
+              className={`chalk-btn flex h-8 items-center gap-2.5 rounded-md px-2 text-left text-[14px] ${m.op === op ? 'bg-yellow-soft font-semibold' : ''}`}
+            >
+              <span aria-hidden="true" className="w-5 text-center text-[16px] font-bold">
+                {m.symbol}
+              </span>
+              {m.label}
+            </button>
+          ))}
         </div>
       )}
-
-      {editingField &&
-        (LIST_FIELDS.includes(editingField) ? (
-          <Checklist
-            field={editingField}
-            values={valuesOnField(filters, editingField)}
-            options={options[editingField] ?? []}
-            onChange={(next) => onChange(setValues(filters, editingField, next))}
-            onDone={() => onEditing(null)}
-          />
-        ) : (
-          <Editor
-            key={`${editingField}:${editing?.kind === 'edit' ? (editing.preset ?? '') : ''}`}
-            field={editingField}
-            preset={editing?.kind === 'edit' ? editing.preset : undefined}
-            fromShot={editing?.kind === 'edit' && !!editing.fromShot}
-            current={filterOnField(filters, editingField)}
-            onCancel={() => onEditing(null)}
-            onApply={(next) => {
-              onChange(setFieldFilter(filters, editingField, next))
-              onEditing(null)
-            }}
-          />
-        ))}
     </>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-4-4" />
+    </svg>
+  )
+}
+
+function CrossIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
   )
 }
 
@@ -531,7 +1047,7 @@ function ShotSetControl({ filters, onChange }: { filters: Filter[]; onChange: (n
     `h-8 min-w-0 flex-1 whitespace-nowrap rounded-md px-2 text-[14px] font-semibold transition-colors ${
       active ? 'bg-yellow text-ink' : 'text-chalk hover:bg-chalk/15'
     }`
-  const group = 'flex w-full max-w-[296px] gap-0.5 rounded-lg border border-chalk/35 bg-chalk/10 p-[3px]'
+  const group = 'flex w-full gap-0.5 rounded-lg border border-chalk/35 bg-chalk/10 p-[3px]'
 
   return (
     <>
@@ -615,7 +1131,25 @@ function SearchBox({
     }
   }, [value])
 
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null)
   const shown = open && found.length > 0
+  // Keep the list under the box while the panel or page scrolls.
+  useEffect(() => {
+    if (!shown) return
+    const place = () => {
+      const r = boxRef.current?.getBoundingClientRect()
+      if (!r) return
+      setAt({ top: r.bottom + 6, left: Math.min(r.left, window.innerWidth - Math.min(340, window.innerWidth - 32) - 16) })
+    }
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [shown])
   const choose = (s: Suggestion) => {
     onPick(s)
     setValue('')
@@ -624,7 +1158,7 @@ function SearchBox({
   }
 
   return (
-    <div className="relative z-[3] w-full max-w-[296px]">
+    <div ref={boxRef} className="relative z-[3] w-full">
       <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-chalk/35 bg-chalk/10 px-3 text-chalk focus-within:border-2 focus-within:border-yellow focus-within:px-[11px]">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
           <circle cx="11" cy="11" r="7" />
@@ -692,7 +1226,10 @@ function SearchBox({
           id="search-suggestions"
           role="listbox"
           aria-label="Suggestions"
-          className="absolute top-12 right-0 left-0 m-0 w-[min(340px,calc(100vw-32px))] list-none overflow-hidden rounded-xl border border-line bg-white p-1.5 text-ink shadow-[0_16px_40px_rgba(6,20,11,0.35)]"
+          // Fixed to the screen, not the panel, so the panel's scrolling edge
+          // never cuts it off.
+          style={at ? { top: at.top, left: at.left } : undefined}
+          className="fixed z-[80] m-0 w-[min(340px,calc(100vw-32px))] list-none overflow-hidden rounded-xl border border-line bg-white p-1.5 text-ink shadow-[0_16px_40px_rgba(6,20,11,0.35)]"
         >
           {found.map((s, i) => (
             <li
@@ -732,271 +1269,5 @@ function Highlight({ text, match }: { text: string; match: string }) {
       <strong>{text.slice(at, at + match.length)}</strong>
       {text.slice(at + match.length)}
     </>
-  )
-}
-
-function DropdownButton({
-  label,
-  active,
-  expanded,
-  onClick,
-}: {
-  label: string
-  active: boolean
-  expanded: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-expanded={expanded}
-      className={`grass-btn w-full max-w-[296px] justify-between ${active || expanded ? 'border-yellow' : ''}`}
-    >
-      <span className="truncate">{label}</span>
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        aria-hidden="true"
-        className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}
-      >
-        <path d="M6 9l6 6 6-6" />
-      </svg>
-    </button>
-  )
-}
-
-/** Tick values on or off. Each tick applies at once and adds or removes a pill. */
-function Checklist({
-  field,
-  values,
-  options,
-  onChange,
-  onDone,
-}: {
-  field: FieldKey
-  values: string[]
-  options: string[]
-  onChange: (next: string[]) => void
-  onDone: () => void
-}) {
-  const spec: FieldSpec = FIELDS[field]
-  // Picked values that are not in the list (from a link, say) still show.
-  const listed = [...values.filter((v) => !options.includes(v)), ...options]
-
-  return (
-    <div
-      role="group"
-      aria-label={`${spec.label} filter`}
-      className="flex max-w-[296px] flex-col gap-2 rounded-xl border border-line bg-white p-2 text-ink"
-    >
-      <div className="flex max-h-[280px] flex-col gap-0.5 overflow-y-auto">
-        {listed.length === 0 && <span className="px-2 py-1 text-[13px] text-muted">No values found.</span>}
-        {listed.map((o, i) => {
-          const on = values.includes(o)
-          return (
-            <label
-              key={o}
-              className={`chalk-btn flex min-h-[38px] cursor-pointer items-center gap-2.5 rounded-md px-2 text-[14px] ${
-                on ? 'bg-yellow-soft font-semibold' : ''
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={on}
-                data-autofocus={i === 0 ? true : undefined}
-                onChange={() => onChange(on ? values.filter((v) => v !== o) : [...values, o])}
-                className="size-[18px] flex-none accent-grass"
-              />
-              <span className="min-w-0">{prettyName(o)}</span>
-            </label>
-          )
-        })}
-      </div>
-      <button
-        type="button"
-        onClick={onDone}
-        className="h-[38px] self-end rounded-lg bg-grass px-4 text-[14px] font-semibold text-chalk"
-      >
-        Done
-      </button>
-    </div>
-  )
-}
-
-function CrossIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  )
-}
-
-type NextFilter = { operator: Operator; value: string; value2?: string } | null
-
-/** The editor for a field that is not a list: a range, yes or no, or text. */
-function Editor({
-  field,
-  preset,
-  fromShot,
-  current,
-  onCancel,
-  onApply,
-}: {
-  field: FieldKey
-  preset?: string
-  fromShot: boolean
-  current?: Filter
-  onCancel: () => void
-  onApply: (next: NextFilter) => void
-}) {
-  const spec: FieldSpec = FIELDS[field]
-  const kind = spec.kind === 'number' ? 'range' : spec.kind === 'boolean' ? 'boolean' : 'text'
-
-  const initialRange = (): [string, string] => {
-    if (preset != null) return [preset, preset]
-    if (!current) return ['', '']
-    if (current.operator === 'between') return [current.value, current.value2 ?? '']
-    if (current.operator === '>=' || current.operator === '>') return [current.value, '']
-    if (current.operator === '<=' || current.operator === '<') return ['', current.value]
-    return [current.value, current.value]
-  }
-
-  const [text, setText] = useState(preset ?? (current?.operator === 'contains' ? current.value : (current?.value ?? '')))
-  const [[from, to], setRange] = useState<[string, string]>(initialRange)
-  const [flag, setFlag] = useState<string>(preset ?? current?.value ?? 'true')
-
-  const build = (): NextFilter => {
-    switch (kind) {
-      case 'text': {
-        const t = text.trim()
-        return t ? { operator: 'contains', value: t } : null
-      }
-      case 'boolean':
-        return { operator: 'is', value: flag }
-      case 'range': {
-        const a = from.trim()
-        const b = to.trim()
-        if (a && b) return { operator: 'between', value: a, value2: b }
-        if (a) return { operator: '>=', value: a }
-        if (b) return { operator: '<=', value: b }
-        return null
-      }
-    }
-  }
-
-  const unit = spec.unit ? ` (${spec.unit})` : ''
-
-  return (
-    <div
-      role="group"
-      aria-label={`${spec.label} filter`}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && e.target instanceof HTMLInputElement) onApply(build())
-      }}
-      className="flex max-w-[296px] flex-col gap-3 rounded-xl border border-line bg-white p-3.5 text-ink"
-    >
-      <div className="flex flex-col gap-0.5">
-        <span className="font-display text-[20px] font-bold">{spec.label}</span>
-        <span className="text-[13px] text-muted">{spec.hint}</span>
-      </div>
-
-      {fromShot && (
-        <span className="self-start rounded-full bg-yellow-soft px-2.5 py-0.5 text-[12px] font-semibold text-yellow-ink">
-          From the selected shot
-        </span>
-      )}
-
-      {kind === 'text' && (
-        <label className="flex flex-col gap-1.5 text-[13px] text-muted">
-          {spec.label} contains
-          <input
-            type="text"
-            data-autofocus
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="h-[38px] rounded-lg border-2 border-grass px-2.5 text-[14px] text-ink outline-none"
-          />
-        </label>
-      )}
-
-      {kind === 'range' && (
-        <div className="flex items-end gap-2">
-          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-[13px] text-muted">
-            From{unit}
-            <input
-              type="number"
-              step="any"
-              data-autofocus
-              value={from}
-              onChange={(e) => setRange([e.target.value, to])}
-              className="num h-[38px] w-full rounded-lg border border-[#c9d6cc] px-2.5 text-[14px] text-ink"
-            />
-          </label>
-          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-[13px] text-muted">
-            To{unit}
-            <input
-              type="number"
-              step="any"
-              value={to}
-              onChange={(e) => setRange([from, e.target.value])}
-              className="num h-[38px] w-full rounded-lg border border-[#c9d6cc] px-2.5 text-[14px] text-ink"
-            />
-          </label>
-        </div>
-      )}
-
-      {kind === 'boolean' && (
-        <div role="group" aria-label="Condition" className="flex gap-1 rounded-lg bg-rule p-[3px]">
-          {[
-            ['true', 'Yes'],
-            ['false', 'No'],
-          ].map(([v, label], i) => (
-            <button
-              key={v}
-              type="button"
-              data-autofocus={i === 0 ? true : undefined}
-              aria-pressed={flag === v}
-              onClick={() => setFlag(v!)}
-              className={`flex-1 rounded-md py-[7px] text-[13px] font-semibold ${
-                flag === v ? 'bg-white shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-ink-soft'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="flex justify-end gap-2">
-        {current && (
-          <button
-            type="button"
-            onClick={() => onApply(null)}
-            className="chalk-btn mr-auto h-[38px] rounded-lg px-2 text-[14px] font-semibold text-ink-soft underline underline-offset-[3px]"
-          >
-            Remove
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={onCancel}
-          className="chalk-btn h-[38px] rounded-lg border border-[#c9d6cc] bg-white px-3 text-[14px] font-semibold"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onClick={() => onApply(build())}
-          className="h-[38px] rounded-lg bg-grass px-3 text-[14px] font-semibold text-chalk"
-        >
-          {current ? 'Update' : 'Add'}
-        </button>
-      </div>
-    </div>
   )
 }

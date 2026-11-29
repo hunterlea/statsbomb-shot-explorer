@@ -1,6 +1,8 @@
 import type { FreezeLayer } from '../features'
 import type { Player } from '../types'
 import { HALF_WIDTH, HalfPitchLines } from './Pitch'
+import { ballFlight, type BallEnd } from './ballFlight'
+import { BallIcon } from './Ball'
 
 /**
  * The freeze frame: where every visible player stood when the ball was
@@ -12,6 +14,13 @@ import { HALF_WIDTH, HalfPitchLines } from './Pitch'
  * Layers draw how some of the features are measured. They are switched from
  * the feature rows in the sheet. With `players` false (a model that does not
  * use the freeze frame) only the shooter and the line to goal are drawn.
+ *
+ * Where StatsBomb recorded where the shot ended, the ball's path is a
+ * straight line on the ground from the shot to that point, with a ball at the
+ * end. StatsBomb has no path in between, so the line is straight on purpose.
+ *
+ * A strip of TOP yards above the goal line holds the goal itself, with solid
+ * posts and a net, so it is not clipped off the top of the picture.
  */
 
 type Props = {
@@ -20,6 +29,21 @@ type Props = {
   players: Player[]
   showPlayers: boolean
   layers: Record<FreezeLayer, boolean>
+  /** Where the ball ended, or null when StatsBomb has no end location. */
+  ball?: BallEnd | null
+}
+
+/** Yards drawn above the goal line, for the goal and its net. */
+const TOP = 3
+
+/** How many yards from the goal line the picture shows, for a shot at x. */
+function depthFor(shotX: number): number {
+  return Math.max(42, Math.ceil(120 - shotX + 6))
+}
+
+/** Width over height of the freeze frame for a shot at x. */
+export function frameAspect(shotX: number): number {
+  return HALF_WIDTH / (depthFor(shotX) + TOP)
 }
 
 /** Screen position, in yards: across from the left, down from the goal line. */
@@ -40,8 +64,8 @@ function merge(iv: [number, number][]): [number, number][] {
   return out
 }
 
-export function FreezeFrame({ shotX, shotY, players, showPlayers, layers }: Props) {
-  const depth = Math.max(42, Math.ceil(120 - shotX + 6))
+export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }: Props) {
+  const depth = depthFor(shotX)
   const placed: Placed[] = players.map((p) => ({ ...p, d: Math.hypot(p.x - shotX, p.y - shotY) }))
   const opponents = placed.filter((p) => !p.teammate)
   const keeper = opponents.find((p) => p.position === 'Goalkeeper')
@@ -87,26 +111,32 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers }: Prop
 
   const visible = showPlayers ? placed.filter((p) => p.x >= 120 - depth) : []
   const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`
+  const left = (across: number) => pct(across, HALF_WIDTH)
+  const top = (down: number) => pct(down + TOP, depth + TOP)
   const s = { x: sx(shotY), y: sy(shotX) }
+  const flight = ball ? ballFlight(shotX, shotY, ball) : null
+  const end = flight ? { x: sx(flight.endY), y: sy(flight.endX) } : null
 
   return (
     <div
       className="relative w-full overflow-hidden rounded-[10px] bg-grass"
       style={{
-        aspectRatio: `${HALF_WIDTH} / ${depth}`,
+        aspectRatio: `${HALF_WIDTH} / ${depth + TOP}`,
         backgroundImage:
           'repeating-linear-gradient(180deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 18px, rgba(0,0,0,0) 18px, rgba(0,0,0,0) 36px)',
       }}
     >
       <svg
-        viewBox={`0 0 ${HALF_WIDTH} ${depth}`}
+        viewBox={`0 ${-TOP} ${HALF_WIDTH} ${depth + TOP}`}
         preserveAspectRatio="none"
         aria-hidden="true"
         className="absolute inset-0 h-full w-full"
       >
-        <HalfPitchLines depth={depth} halfway={false} />
+        <rect x={0} y={-TOP} width={HALF_WIDTH} height={TOP} fill="#06140b" fillOpacity={0.28} />
+        <HalfPitchLines depth={depth} halfway={false} goal={false} />
+        <Goal />
 
-        {!showPlayers && (
+        {!showPlayers && !flight && (
           <line x1={s.x} y1={s.y} x2={40} y2={0} stroke="var(--color-chalk)" strokeOpacity={0.6} strokeWidth={1.5} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
         )}
         {on.support && (
@@ -140,6 +170,22 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers }: Prop
         {on.keeper && keeper && (
           <line x1={s.x} y1={s.y} x2={sx(keeper.y)} y2={sy(keeper.x)} stroke="var(--color-keeper)" strokeWidth={1.5} strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
         )}
+        {flight && end && (
+          <g>
+            <line x1={s.x} y1={s.y} x2={end.x} y2={end.y} stroke="#06140b" strokeOpacity={0.45} strokeWidth={6} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            <line
+              x1={s.x}
+              y1={s.y}
+              x2={end.x}
+              y2={end.y}
+              stroke={flight.goal ? 'var(--color-yellow)' : 'var(--color-chalk)'}
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeDasharray={flight.kind === 'wayward' ? '6 5' : undefined}
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        )}
       </svg>
 
       {visible.map((p, i) => {
@@ -151,8 +197,8 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers }: Prop
             title={`${role}, ${p.position}, ${p.d.toFixed(1)} yd from the shooter`}
             className="absolute z-[2] box-border -translate-x-1/2 -translate-y-1/2 border-2"
             style={{
-              left: pct(sx(p.y), HALF_WIDTH),
-              top: pct(sy(p.x), depth),
+              left: left(sx(p.y)),
+              top: top(sy(p.x)),
               width: isKeeper ? 16 : 15,
               height: isKeeper ? 16 : 15,
               borderRadius: isKeeper ? 3 : 999,
@@ -165,15 +211,57 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers }: Prop
       })}
       <span
         title="Shooter"
-        className="absolute z-[3] box-border size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink"
+        // Smaller than a player's dot, so a defender right on the shooter
+        // still shows around it.
+        className="absolute z-[3] box-border size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-ink"
         style={{
-          left: pct(s.x, HALF_WIDTH),
-          top: pct(s.y, depth),
+          left: left(s.x),
+          top: top(s.y),
           background: 'var(--color-yellow)',
-          boxShadow: '0 0 0 3px rgba(255,210,63,0.45)',
         }}
       />
+      {flight && end && (
+        <>
+          {flight.kind === 'blocked' ? (
+            <span
+              title="Blocked here"
+              className="absolute z-[4] -translate-x-1/2 -translate-y-1/2 font-display text-[22px] leading-none font-bold text-chalk [text-shadow:0_0_3px_#06140b,0_0_6px_#06140b]"
+              style={{ left: left(end.x), top: top(end.y) }}
+            >
+              ✕
+            </span>
+          ) : (
+            <span
+              title={flight.goal ? 'The ball ended here: goal' : 'The ball ended here'}
+              className="absolute z-[4] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_1px_2px_rgba(6,20,11,0.6)]"
+              style={{ left: left(end.x), top: top(end.y) }}
+            >
+              <BallIcon size={flight.goal ? 24 : 20} ring={flight.goal ? 'var(--color-yellow)' : undefined} />
+            </span>
+          )}
+        </>
+      )}
     </div>
+  )
+}
+
+/**
+ * The goal from above: a net two yards deep behind the line, framed in chalk,
+ * with a thick goal line between the posts.
+ */
+function Goal() {
+  return (
+    <g>
+      <defs>
+        <pattern id="net" width={0.6} height={0.6} patternUnits="userSpaceOnUse">
+          <path d="M0 0 L0.6 0.6 M0.6 0 L0 0.6" stroke="var(--color-chalk)" strokeOpacity={0.55} strokeWidth={0.07} />
+        </pattern>
+      </defs>
+      <rect x={36} y={-2.4} width={8} height={2.4} fill="var(--color-chalk)" fillOpacity={0.16} />
+      <rect x={36} y={-2.4} width={8} height={2.4} fill="url(#net)" />
+      <path d="M36 0 L36 -2.4 L44 -2.4 L44 0" fill="none" stroke="var(--color-chalk)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+      <line x1={36} y1={0} x2={44} y2={0} stroke="var(--color-chalk)" strokeWidth={5} vectorEffect="non-scaling-stroke" />
+    </g>
   )
 }
 
@@ -186,15 +274,42 @@ function inTriangle(px: number, py: number, x: number, y: number): boolean {
   return (d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0)
 }
 
-/** The key under the freeze frame. */
-export function FreezeFrameKey() {
+/**
+ * The key under the freeze frame. The path swatch matches the line: yellow
+ * for a goal, chalk otherwise. "Goal still open" only when that layer is on.
+ */
+export function FreezeFrameKey({
+  players = true,
+  open = true,
+  path,
+}: {
+  players?: boolean
+  open?: boolean
+  path?: 'goal' | 'miss' | null
+}) {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-ink-soft">
-      <KeyItem className="size-3.5 rounded-full border-2 border-ink bg-yellow" label="Shooter" />
-      <KeyItem className="size-3 rounded-full border-2 border-ink bg-chalk" label="Teammate" />
-      <KeyItem className="size-3 rounded-full border-2 border-chalk bg-[#0b1f14] ring-1 ring-ink/30" label="Defender" />
-      <KeyItem className="size-3 rounded-[2px] border-2 border-chalk bg-keeper ring-1 ring-ink/30" label="Goalkeeper" />
-      <KeyItem className="h-[5px] w-4 rounded-[2px] bg-yellow" label="Goal still open" />
+      <KeyItem className="size-[9px] rounded-full border-[1.5px] border-ink bg-yellow" label="Shooter" />
+      {players && (
+        <>
+          <KeyItem className="size-3 rounded-full border-2 border-ink bg-chalk" label="Teammate" />
+          <KeyItem className="size-3 rounded-full border-2 border-chalk bg-[#0b1f14] ring-1 ring-ink/30" label="Defender" />
+          <KeyItem className="size-3 rounded-[2px] border-2 border-chalk bg-keeper ring-1 ring-ink/30" label="Goalkeeper" />
+        </>
+      )}
+      {open && <KeyItem className="h-[5px] w-4 rounded-[2px] bg-yellow" label="Goal still open" />}
+      {path && (
+        <>
+          <KeyItem
+            className={`h-[6px] w-5 rounded-full border border-ink/70 ${path === 'goal' ? 'bg-yellow' : 'bg-chalk'}`}
+            label="Ball's path"
+          />
+          <span className="inline-flex items-center gap-1.5">
+            <BallIcon size={15} ring={path === 'goal' ? 'var(--color-yellow)' : undefined} />
+            Where it ended
+          </span>
+        </>
+      )}
     </div>
   )
 }

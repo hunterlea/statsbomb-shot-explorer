@@ -24,6 +24,14 @@ export const shotSchema = z.object({
   x: z.number().nullable(),
   y: z.number().nullable(),
   has_freeze_frame: z.boolean(),
+  // Where the ball ended (StatsBomb's shot.end_location). end_z, the height
+  // in yards, only exists for shots that reached the goal or the keeper.
+  // ball_speed is derived in build.R, in yards per second. All optional, so
+  // tables built before they were added still load.
+  end_x: z.number().nullable().optional(),
+  end_y: z.number().nullable().optional(),
+  end_z: z.number().nullable().optional(),
+  ball_speed: z.number().nullable().optional(),
   // The goalkeeper's name, from player_name_GK on shots.parquet.
   goalkeeper_name: z.string().nullable().optional(),
   play_pattern: z.string().nullable().optional(),
