@@ -68,13 +68,14 @@ function App() {
     let cancelled = false
     openDb()
       .then(async () => {
-        const [comps, seas, body, type, outcome, pattern, all] = await Promise.all([
+        const [comps, seas, body, type, outcome, pattern, excluded, all] = await Promise.all([
           competitions(),
           seasons(),
           distinctValues('body_part'),
           distinctValues('shot_type'),
           distinctValues('outcome'),
           distinctValues('play_pattern'),
+          distinctValues('excluded_reason'),
           totals('TRUE'),
         ])
         if (cancelled) return
@@ -85,6 +86,7 @@ function App() {
           shotType: type,
           outcome,
           playPattern: pattern,
+          excludedReason: excluded,
         })
         setOverall(all)
         setStatus('ready')

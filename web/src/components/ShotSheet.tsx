@@ -56,6 +56,16 @@ const DEFAULT_LAYERS: Record<FreezeLayer, boolean> = {
   keeper: false,
 }
 
+/** No drawings at all, for a shot with no feature picked. */
+const NO_LAYERS: Record<FreezeLayer, boolean> = {
+  pressure: false,
+  nearest: false,
+  lane: false,
+  shadow: false,
+  support: false,
+  keeper: false,
+}
+
 /** The model whose xG sits closest to what happened, if any has a value. */
 function bestModelFor(goal: boolean, prediction: Prediction | null): ModelId | null {
   const outcome = goal ? 1 : 0
@@ -77,12 +87,16 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
   const [players, setPlayers] = useState<Player[]>([])
   const [loading, setLoading] = useState(true)
   const [prediction, setPrediction] = useState<Prediction | null>(null)
+  // For a shot outside the modelling set: its freeze frame or its StatsBomb data.
+  const [view, setView] = useState<'frame' | 'data'>('frame')
   const asideRef = useRef<HTMLElement>(null)
+  const outside = isOutsideModelSet(row)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     asideRef.current?.scrollTo({ top: 0 })
+    setView('frame')
     setPrediction(null)
     setChosen(null)
     predictionFor(shot.shot_id)
@@ -200,7 +214,25 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
             </div>
           </div>
 
-          <div className="flex flex-wrap items-start gap-5 px-5 pt-4 pb-5">
+          {outside ? (
+            <OutsideBody
+              shot={shot}
+              row={row}
+              view={shot.has_freeze_frame ? view : 'data'}
+              onView={setView}
+              frame={
+                <FrameArea
+                  shot={shot}
+                  players={players}
+                  loading={loading}
+                  withFrame
+                  model={model}
+                  layers={NO_LAYERS}
+                />
+              }
+            />
+          ) : (
+            <div className="flex flex-wrap items-start gap-5 px-5 pt-4 pb-5">
             <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-3">
               <FrameArea
                 shot={shot}
@@ -219,8 +251,15 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
               />
             </div>
 
-            <ModelList shot={shot} prediction={prediction} selected={modelId} onSelect={setChosen} />
+            <ModelList
+              shot={shot}
+              prediction={prediction}
+              excludedReason={typeof row.excluded_reason === 'string' ? row.excluded_reason : null}
+              selected={modelId}
+              onSelect={setChosen}
+            />
           </div>
+          )}
         </aside>
       </div>
 
@@ -267,6 +306,104 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
       </svg>
     </button>
   )
+}
+
+/**
+ * A shot outside the modelling set has no model xG, so the sheet shows only
+ * StatsBomb's data for it. With a freeze frame, a toggle switches between the
+ * frame and the standard shot data.
+ */
+function OutsideBody({
+  shot,
+  row,
+  view,
+  onView,
+  frame,
+}: {
+  shot: Shot
+  row: Record<string, unknown>
+  view: 'frame' | 'data'
+  onView: (v: 'frame' | 'data') => void
+  frame: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-4 px-5 pt-4 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-baseline gap-2.5">
+          <span className="text-[14px] font-semibold text-ink-soft">StatsBomb xG</span>
+          <span className="num font-display text-[30px] leading-none font-bold">
+            {shot.statsbomb_xg != null ? shot.statsbomb_xg.toFixed(XG_DIGITS) : MISSING}
+          </span>
+        </div>
+        {shot.has_freeze_frame && (
+          <div role="group" aria-label="What to show" className="flex gap-1 rounded-lg bg-rule p-[3px]">
+            {(
+              [
+                ['frame', 'Freeze frame'],
+                ['data', 'Shot data'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => onView(v)}
+                className={`rounded-md px-3.5 py-[7px] text-[13px] font-semibold ${
+                  view === v ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-ink-soft'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {view === 'frame' && shot.has_freeze_frame ? frame : <ShotData row={row} shot={shot} />}
+    </div>
+  )
+}
+
+/** The shot's own StatsBomb fields, as recorded. */
+function ShotData({ row, shot }: { row: Record<string, unknown>; shot: Shot }) {
+  const fields: [string, unknown][] = [
+    ['Outcome', shot.outcome],
+    ['Minute', shot.minute],
+    ['Shot type', shot.shot_type],
+    ['Body part', shot.body_part],
+    ['Technique', row.technique],
+    ['Play pattern', shot.play_pattern],
+    ['Under pressure', row.under_pressure],
+    ['Counterpress', row.counterpress],
+    ['Distance to goal (yards)', row.DistToGoal],
+    ['Distance to keeper (yards)', row.DistToKeeper],
+    ['Goalkeeper', shot.goalkeeper_name],
+  ]
+  return (
+    <dl
+      aria-label="Shot data"
+      className="m-0 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-6 gap-y-0 overflow-hidden rounded-xl border border-line bg-white p-1"
+    >
+      {fields.map(([label, value]) => (
+        <div key={label} className="flex items-baseline justify-between gap-3 border-b border-rule px-3 py-2.5 last:border-b-0">
+          <dt className="text-[13px] text-muted">{label}</dt>
+          <dd className="m-0 text-right text-[14px] font-semibold">{formatField(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function formatField(value: unknown): string {
+  if (value == null || value === '') return MISSING
+  if (value === true || value === 'true') return 'Yes'
+  if (value === false || value === 'false') return 'No'
+  if (typeof value === 'number') return Number.isInteger(value) ? String(value) : value.toFixed(2)
+  return String(value)
+}
+
+/** True only when shots.parquet says the shot is outside the modelling set. */
+function isOutsideModelSet(row: Record<string, unknown>): boolean {
+  return row.in_model_set === false || row.in_model_set === 'false'
 }
 
 function FrameArea({
@@ -424,11 +561,14 @@ function FeatureGroup({
 function ModelList({
   shot,
   prediction,
+  excludedReason,
   selected,
   onSelect,
 }: {
   shot: Shot
   prediction: Prediction | null
+  /** Why the shot is outside the modelling set, from shots.parquet. */
+  excludedReason: string | null
   selected: ModelId
   onSelect: (id: ModelId) => void
 }) {
@@ -448,6 +588,7 @@ function ModelList({
   const bestId = scored.length >= 2 ? scored.reduce((a, b) => (b.d < a.d ? b : a)).id : null
   const anyLoaded = (['M1', 'M2', 'M3', 'M4', 'M5'] as ModelId[]).some((id) => modelXg(id, prediction).value != null)
   const train = prediction?.set === 'train'
+  const hasOof = modelXg('M5', prediction).outOfFold
 
   return (
     <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5">
@@ -467,7 +608,8 @@ function ModelList({
         <p className="m-0 rounded-lg border border-dashed border-[#c9d6cc] bg-yellow-soft/60 px-3 py-2 text-[13px] leading-snug text-yellow-ink">
           {hasPredictions ? (
             <>
-              <strong>No model xG.</strong> This shot isn't in the modelling set, so M1 to M5 have no prediction for it.
+              <strong>No model xG.</strong> This shot isn't in the modelling set
+              {excludedReason ? ` (${excludedReason.toLowerCase()})` : ''}, so M1 to M5 have no prediction for it.
               Pick a model to see its features.
             </>
           ) : (
@@ -481,9 +623,11 @@ function ModelList({
       {anyLoaded && (
         <p className="m-0 text-[12px] leading-snug text-muted">
           XGBoost values, with the logistic regression beside them.{' '}
-          {train
-            ? 'This is a training shot: M5 shows its out-of-fold value, and the others saw this shot while fitting.'
-            : 'This is a test shot, so none of the models saw it while fitting.'}
+          {!train
+            ? 'This is a test shot, so none of the models saw it while fitting.'
+            : hasOof
+              ? 'This is a training shot: M5 shows its out-of-fold value, and the others saw this shot while fitting.'
+              : 'This is a training shot, so every model saw it while fitting. Its xG is likely a little optimistic.'}
         </p>
       )}
 
@@ -507,7 +651,7 @@ function ModelList({
             const xg = modelXg(id, prediction)
             const extra = [
               xg.logistic != null ? `logistic ${xg.logistic.toFixed(XG_DIGITS)}` : null,
-              xg.outOfFold ? 'out-of-fold' : xg.inSample ? 'in-sample' : null,
+              xg.outOfFold ? 'out-of-fold' : xg.inSample ? 'seen in training' : null,
             ].filter(Boolean)
             return (
               <XgRow
