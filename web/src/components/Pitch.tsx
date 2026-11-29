@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PlotShot } from '../queries'
+import { HalfPitchLines } from './HalfPitchLines'
+import { HALF_DEPTH, HALF_WIDTH } from './pitchGeometry'
 
 /**
  * The shot map: the attacking half of the pitch, goal at the top.
@@ -16,9 +18,6 @@ import type { PlotShot } from '../queries'
  * per shot gets slow well before 20,000 shots. A click finds the nearest dot.
  */
 
-export const HALF_WIDTH = 80
-export const HALF_DEPTH = 60
-
 /** Pixel radius of a dot. */
 const MISS_R = 4.5
 const GOAL_R = 5.5
@@ -30,46 +29,6 @@ const GOAL_R = 5.5
 const AREA = 44
 /** The most shots a list or a stepper holds, nearest first. */
 const MAX_NEARBY = 200
-
-/** The chalk lines of the attacking half, in screen yards. */
-export function HalfPitchLines({
-  depth = HALF_DEPTH,
-  halfway = true,
-  goal = true,
-}: {
-  depth?: number
-  halfway?: boolean
-  /** Draw the outline of the goal. The shot sheet draws its own. */
-  goal?: boolean
-}) {
-  return (
-    <g
-      fill="none"
-      stroke="var(--color-chalk)"
-      strokeWidth={2.5}
-      strokeLinejoin="round"
-      vectorEffect="non-scaling-stroke"
-    >
-      <path
-        d={`M0 ${depth} L0 0 L${HALF_WIDTH} 0 L${HALF_WIDTH} ${depth}`}
-        vectorEffect="non-scaling-stroke"
-      />
-      {halfway && depth >= HALF_DEPTH && (
-        <>
-          <line x1={0} y1={HALF_DEPTH} x2={HALF_WIDTH} y2={HALF_DEPTH} vectorEffect="non-scaling-stroke" />
-          <path d="M30 60 A10 10 0 0 1 50 60" vectorEffect="non-scaling-stroke" />
-        </>
-      )}
-      {/* Penalty area, six-yard box and the D. */}
-      <rect x={18} y={0} width={44} height={18} vectorEffect="non-scaling-stroke" />
-      <rect x={30} y={0} width={20} height={6} vectorEffect="non-scaling-stroke" />
-      <path d="M32 18 A10 10 0 0 0 48 18" vectorEffect="non-scaling-stroke" />
-      {/* The goal, just behind the line. */}
-      {goal && <rect x={36} y={-1.6} width={8} height={1.6} vectorEffect="non-scaling-stroke" />}
-      <circle cx={40} cy={12} r={0.45} fill="var(--color-chalk)" stroke="none" />
-    </g>
-  )
-}
 
 type Props = {
   shots: PlotShot[]
@@ -235,46 +194,6 @@ export function Pitch({ shots, selectedId, selectedGoal, hoverId = null, onPick,
         )}
       </div>
       {below}
-    </div>
-  )
-}
-
-/**
- * The key, off the pitch so it never covers a dot, with a question mark
- * that holds the notes about what is drawn.
- */
-export function PitchKey({ notes, className = '' }: { notes: string[]; className?: string }) {
-  return (
-    <div className={`flex items-center gap-4 text-[14px] text-chalk sm:text-[15px] ${className}`}>
-      <span className="inline-flex items-center gap-2">
-        <span aria-hidden="true" className="size-3.5 rounded-full bg-yellow" />
-        Goal
-      </span>
-      <span className="inline-flex items-center gap-2">
-        <span aria-hidden="true" className="size-3.5 rounded-full bg-chalk/60" />
-        No goal
-      </span>
-      {notes.length > 0 && (
-        <span className="group relative inline-flex">
-          <button
-            type="button"
-            aria-label="About this map"
-            aria-describedby="pitch-notes"
-            className="grid size-7 place-items-center rounded-full border-2 border-chalk/70 font-display text-[15px] leading-none font-bold text-chalk hover:bg-chalk/15 focus-visible:outline-3 focus-visible:outline-yellow"
-          >
-            ?
-          </button>
-          <span
-            id="pitch-notes"
-            role="tooltip"
-            className="pointer-events-none invisible absolute top-[calc(100%+8px)] right-0 z-30 flex w-[min(300px,80vw)] flex-col gap-1.5 rounded-lg bg-card px-3 py-2.5 text-left text-[13px] leading-snug text-ink opacity-0 shadow-popover transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
-          >
-            {notes.map((n) => (
-              <span key={n}>{n}</span>
-            ))}
-          </span>
-        </span>
-      )}
     </div>
   )
 }

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { shotSummaries, type PlotShot, type ShotSummary } from '../queries'
+import { useEffect, useRef } from 'react'
+import type { PlotShot } from '../queries'
+import { useAreaShots } from '../useAreaShots'
 import { CrossIcon, Icon } from './icons'
 import { formatXg } from '../units'
 
@@ -20,24 +21,8 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
   // Stop pointing at a shot once the list goes.
   useEffect(() => () => onHover?.(null), [onHover])
 
-  const [rows, setRows] = useState<ShotSummary[] | null>(null)
+  const rows = useAreaShots(shots)
   const firstRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setRows(null)
-    shotSummaries(shots.map((s) => s.shot_id))
-      .then((r) => {
-        if (!cancelled) setRows(r)
-      })
-      .catch((err: unknown) => {
-        console.error('area query failed', err)
-        if (!cancelled) setRows([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [shots])
 
   useEffect(() => {
     if (rows?.length) firstRef.current?.focus({ preventScroll: true })
