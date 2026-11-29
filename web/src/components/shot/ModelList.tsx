@@ -1,8 +1,8 @@
-import { GROUPS, GROUP_ORDER, MISSING, MODELS, featureCount, modelXg, type ModelId, type Prediction } from '../../features'
+import { GROUPS, GROUP_ORDER, MODELS, featureCount, modelXg, type ModelId, type Prediction } from '../../features'
 import { hasPredictions } from '../../db/duck'
 import type { Shot } from '../../types'
 import { Icon } from '../ui/icons'
-import { XG_DIGITS } from './sheetParts'
+import { XG_DIGITS, formatXg } from '../../utils/format'
 
 /** "xG by model": StatsBomb's benchmark, then M1 to M5. */
 export function ModelList({
@@ -145,7 +145,7 @@ export function XgRow({
         <span className="text-[12px] text-muted">{sub}</span>
       </span>
       <span className={`num text-[14px] font-bold ${has ? '' : 'text-faint'}`}>
-        {has ? value.toFixed(XG_DIGITS) : MISSING}
+        {formatXg(has ? value : null)}
       </span>
       {chevron && (
         <span aria-hidden="true" className="row-span-3 grid place-items-center self-center text-muted">

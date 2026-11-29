@@ -1,10 +1,11 @@
+import { MISSING } from './utils/format'
+import { YARD } from './utils/units'
 /**
  * The four feature groups (S, C, F, X) and the five models built from them
  * (M1 S, M2 S+F, M3 S+C, M4 S+C+F, M5 S+C+F+X). Values are read from the
  * shot's row by column name; a few geometry features are worked out here.
  */
 
-import { YARD } from './units'
 
 export type GroupId = 'S' | 'C' | 'F' | 'X'
 export type ModelId = 'M1' | 'M2' | 'M3' | 'M4' | 'M5'
@@ -280,9 +281,6 @@ export function modelXg(model: ModelId, pred: Prediction | null): ModelXg {
   }
   return { value: xgb, logistic, inSample: train && xgb != null, outOfFold: false }
 }
-
-/** Shown when a value is not on the row. */
-export const MISSING = '—'
 
 /** A feature's value for this shot, ready to print, or MISSING. */
 export function featureValue(feature: Feature, row: Record<string, unknown>): string {

@@ -11,6 +11,7 @@ import {
 } from '../../filters'
 import { SearchIcon } from '../ui/icons'
 import { PLURAL } from './filterParts'
+import { formatCount } from '../../utils/format'
 
 /** A checklist of values; the actions work on what the search shows. */
 export function Checklist({
@@ -67,7 +68,7 @@ export function Checklist({
                 setQ('')
               }
             }}
-            placeholder={`Search ${all.length.toLocaleString()} ${PLURAL[field] ?? 'values'}`}
+            placeholder={`Search ${formatCount(all.length)} ${PLURAL[field] ?? 'values'}`}
             className="min-w-0 flex-1 border-0 bg-transparent text-[14px] outline-none"
           />
         </label>
@@ -88,7 +89,7 @@ export function Checklist({
           Swap
         </button>
         <span className="num ml-auto pr-1 text-[12px] text-muted">
-          {ticked.length.toLocaleString()} of {all.length.toLocaleString()}
+          {formatCount(ticked.length)} of {formatCount(all.length)}
         </span>
       </div>
       <div className="thin-scroll flex max-h-[260px] flex-col gap-px overflow-y-auto">

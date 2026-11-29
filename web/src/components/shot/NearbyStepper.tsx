@@ -1,5 +1,6 @@
 import { Icon } from '../ui/icons'
 import type { Nearby } from './sheetParts'
+import { formatCount } from '../../utils/format'
 
 /** Previous and next through the shots around this one. */
 export function NearbyStepper({ nearby, phone }: { nearby: Nearby; phone: boolean }) {
@@ -21,7 +22,7 @@ export function NearbyStepper({ nearby, phone }: { nearby: Nearby; phone: boolea
       {button(-1, 'Previous nearby shot', 'M15 6l-6 6 6 6')}
       <div className={`flex min-w-0 flex-1 flex-col gap-1 ${phone ? 'items-center' : 'items-start'}`}>
         <span aria-live="polite" className="text-[14px] font-semibold">
-          Nearby shot {nearby.index + 1} of {total.toLocaleString()}
+          Nearby shot {nearby.index + 1} of {formatCount(total)}
         </span>
         {!phone && total <= 24 && (
           <span aria-hidden="true" className="flex items-center gap-1">

@@ -1,7 +1,8 @@
 import type { FieldKey } from '../../filters'
 import type { Shot } from '../../types'
 import { Icon } from '../ui/icons'
-import { formatField, metres } from '../../format'
+import { formatField } from '../../utils/format'
+import { metres } from '../../utils/units'
 
 export type Chip = { label: string; field: FieldKey; value: string; shown: string }
 

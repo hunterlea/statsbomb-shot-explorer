@@ -34,6 +34,7 @@ import type { Shot } from './types'
 import './index.css'
 import { type TotalCounts, Totals } from './components/layout/Totals'
 import { useUrlFilters } from './hooks/useUrlFilters'
+import { formatCount } from './utils/format'
 
 type Status = 'loading' | 'ready' | 'error'
 
@@ -171,9 +172,9 @@ function App() {
   const ownHalf = shots.filter((s) => s.x < 60).length
   const notes = [
     ...(truncated
-      ? [`Showing a sample of ${shots.length.toLocaleString()} of ${summary.shots.toLocaleString()} shots. Add a filter to see every shot.`]
+      ? [`Showing a sample of ${formatCount(shots.length)} of ${formatCount(summary.shots)} shots. Add a filter to see every shot.`]
       : []),
-    ...(ownHalf > 0 ? [`${ownHalf.toLocaleString()} ${ownHalf === 1 ? 'shot' : 'shots'} from the shooter's own half aren't shown.`] : []),
+    ...(ownHalf > 0 ? [`${formatCount(ownHalf)} ${ownHalf === 1 ? 'shot' : 'shots'} from the shooter's own half aren't shown.`] : []),
   ]
   const closeSheet = () => {
     setSheetOpen(false)

@@ -1,7 +1,8 @@
-import { GROUPS, GROUP_ORDER, MISSING, featureCount, featureValue, type GroupId, type Model } from '../../features'
+import { GROUPS, GROUP_ORDER, featureCount, featureValue, type GroupId, type Model } from '../../features'
 import { featureFilter } from '../../filters'
 import { Icon } from '../ui/icons'
 import type { FilterBy } from './sheetParts'
+import { MISSING } from '../../utils/format'
 
 export function FeaturePanel({
   model,

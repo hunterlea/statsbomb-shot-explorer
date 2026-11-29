@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { MISSING, MODELS, type FreezeLayer, type ModelId } from '../../features'
+import { MODELS, type FreezeLayer, type ModelId } from '../../features'
 import type { FieldKey } from '../../filters'
-import { prettyName } from '../../queries'
 import type { Shot } from '../../types'
 import { Icon } from '../ui/icons'
 import { useIsPhone } from '../../hooks/useIsPhone'
@@ -16,8 +15,9 @@ import { PitchPart } from './PitchPart'
 import { PushedModel } from './PushedModel'
 import { type Chip, ShotDetails } from './ShotDetails'
 import { TopBar } from './TopBar'
-import { DEFAULT_LAYERS, type Nearby, XG_DIGITS, chalkTab } from './sheetParts'
-import { isOutsideModelSet } from '../../format'
+import { DEFAULT_LAYERS, type Nearby, chalkTab } from './sheetParts'
+import { formatXg, prettyName } from '../../utils/format'
+import { isOutsideModelSet } from '../../utils/shot'
 
 /**
  * Everything about one shot: a Shot page (freeze frame, goal mouth, details)
@@ -173,7 +173,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
                   <span className="inline-flex items-baseline gap-1.5" title="StatsBomb's own xG for this shot">
                     <span className="text-[12px] font-semibold text-ink-soft">StatsBomb xG</span>
                     <span className="num font-display text-[20px] leading-none font-bold">
-                      {shot.statsbomb_xg != null ? shot.statsbomb_xg.toFixed(XG_DIGITS) : MISSING}
+                      {formatXg(shot.statsbomb_xg)}
                     </span>
                   </span>
                 </div>

@@ -1,22 +1,21 @@
 import { totals } from '../../queries'
-import { formatXg, XG_DIGITS } from '../../units'
+import { XG_DIGITS, formatCount, formatSigned, formatXg } from '../../utils/format'
 
 export type TotalCounts = Awaited<ReturnType<typeof totals>>
 
 /** The scoreboard: shots, goals, conversion and average xG for the filters. */
 export function Totals({ summary, overall, filtered }: { summary: TotalCounts; overall: TotalCounts; filtered: boolean }) {
-  const ofLine = (n: number) => (filtered ? `of ${n.toLocaleString()}` : 'All shots')
+  const ofLine = (n: number) => (filtered ? `of ${formatCount(n)}` : 'All shots')
   const convDiff = summary.conversion - overall.conversion
   const xgDiff = summary.meanXg != null && overall.meanXg != null ? summary.meanXg - overall.meanXg : null
-  const signed = (v: number, digits: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(digits)}`
-
+  
   return (
     <dl
       aria-label="Totals for the current filters"
       className="num m-0 grid min-w-0 flex-1 grid-cols-4 items-stretch rounded-xl border-2 border-chalk/55 bg-grass-deep/35 sm:flex sm:flex-none"
     >
-      <Stat label="Shots" value={summary.shots.toLocaleString()} sub={ofLine(overall.shots)} />
-      <Stat label="Goals" value={summary.goals.toLocaleString()} sub={ofLine(overall.goals)} yellow />
+      <Stat label="Shots" value={formatCount(summary.shots)} sub={ofLine(overall.shots)} />
+      <Stat label="Goals" value={formatCount(summary.goals)} sub={ofLine(overall.goals)} yellow />
       <div className="flex min-w-0 flex-col justify-center border-r-2 border-chalk/25 px-2 py-1.5 sm:gap-1 sm:px-[18px] sm:py-2">
         <dt className="text-[12px] whitespace-nowrap text-chalk/85 sm:text-[14px]">Conversion</dt>
         <dd className="m-0 flex items-center gap-2">
@@ -34,7 +33,7 @@ export function Totals({ summary, overall, filtered }: { summary: TotalCounts; o
         <span className={`text-[12px] whitespace-nowrap sm:text-[14px] ${filtered ? 'font-semibold text-yellow' : 'text-chalk/85'}`}>
           {filtered ? (
             <>
-              {signed(convDiff, 1)} <abbr title="percentage points" className="no-underline">pp</abbr><span className="hidden sm:inline"> vs all shots</span>
+              {formatSigned(convDiff, 1)} <abbr title="percentage points" className="no-underline">pp</abbr><span className="hidden sm:inline"> vs all shots</span>
             </>
           ) : (
             'All shots'
@@ -54,7 +53,7 @@ export function Totals({ summary, overall, filtered }: { summary: TotalCounts; o
         sub={
           filtered && xgDiff != null ? (
             <>
-              {signed(xgDiff, XG_DIGITS)}
+              {formatSigned(xgDiff, XG_DIGITS)}
               <span className="hidden sm:inline"> vs all shots</span>
             </>
           ) : (

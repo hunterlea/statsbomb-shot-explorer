@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { GROUP_ORDER, MISSING, featureCount, modelXg, type Model, type Prediction } from '../../features'
+import { GROUP_ORDER, featureCount, modelXg, type Model, type Prediction } from '../../features'
 import type { Shot } from '../../types'
 import { Icon } from '../ui/icons'
 import { FeatureGroup } from './FeaturePanel'
 import { ShotData } from './ShotData'
 import { TopBar } from './TopBar'
-import { type FilterBy, XG_DIGITS, chalkTab } from './sheetParts'
+import { type FilterBy, chalkTab } from './sheetParts'
+import { formatXg } from '../../utils/format'
 
 /** Phone only: one model's page, pushed over the shot. */
 export function PushedModel({
@@ -59,7 +60,7 @@ export function PushedModel({
               </span>
             </div>
             <span className={`num font-display text-[30px] leading-none font-bold ${xg.value == null ? 'text-faint' : ''}`}>
-              {xg.value != null ? xg.value.toFixed(XG_DIGITS) : MISSING}
+              {formatXg(xg.value)}
             </span>
           </div>
           <div role="tablist" aria-label="Show" className="flex gap-1 rounded-lg bg-rule p-[3px]">

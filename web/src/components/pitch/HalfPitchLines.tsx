@@ -1,4 +1,4 @@
-import { HALF_DEPTH, HALF_WIDTH } from './pitchGeometry'
+import { HALF_DEPTH, HALF_WIDTH } from '../../utils/pitchGeometry'
 
 /** The chalk lines of the attacking half, in screen yards. */
 export function HalfPitchLines({

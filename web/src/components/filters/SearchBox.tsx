@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { prettyName, searchSuggestions, type Suggestion } from '../../queries'
+import { searchSuggestions, type Suggestion } from '../../queries'
 import { CrossIcon, SearchIcon } from '../ui/icons'
+import { formatCount, prettyName } from '../../utils/format'
 
 /** Finds teams, players and competitions; picking one adds an exact-match pill. */
 export function SearchBox({
@@ -154,7 +155,7 @@ export function SearchBox({
                 <Highlight text={s.kind === 'Competition' ? prettyName(s.value) : s.value} match={value.trim()} />
               </span>
               <span className="shrink-0 text-[12px] text-muted">
-                {s.kind} · <span className="num">{s.shots.toLocaleString()}</span>
+                {s.kind} · <span className="num">{formatCount(s.shots)}</span>
               </span>
             </li>
           ))}

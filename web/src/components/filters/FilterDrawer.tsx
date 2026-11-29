@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { pillCount } from '../../filters'
 import { CloseButton, Drawer } from './Drawer'
 import { FilterPanel, type PanelProps } from './FilterPanel'
+import { formatCount } from '../../utils/format'
 
 /** The panel as a drawer from the left, for phones. */
 export function FilterDrawer({
@@ -38,7 +39,7 @@ export function FilterDrawer({
           Clear all
         </button>
         <button type="button" onClick={onClose} className="btn-primary flex-1">
-          Show {shotCount.toLocaleString()} {shotCount === 1 ? 'shot' : 'shots'}
+          Show {formatCount(shotCount)} {shotCount === 1 ? 'shot' : 'shots'}
         </button>
       </div>
     </Drawer>

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PlotShot } from '../../queries'
 import { HalfPitchLines } from './HalfPitchLines'
-import { HALF_DEPTH, HALF_WIDTH } from './pitchGeometry'
+import { formatCount } from '../../utils/format'
+import { HALF_DEPTH, HALF_WIDTH } from '../../utils/pitchGeometry'
 
 /**
  * The shot map: the attacking half of the pitch, goal at the top.
@@ -157,7 +158,7 @@ export function Pitch({ shots, selectedId, selectedGoal, hoverId = null, onPick,
           ref={canvasRef}
           className="absolute inset-0 h-full w-full cursor-pointer"
           role="img"
-          aria-label={`Shot map of the attacking half: ${drawn.length.toLocaleString()} shots. Click a dot to analyse that shot.`}
+          aria-label={`Shot map of the attacking half: ${formatCount(drawn.length)} shots. Click a dot to analyse that shot.`}
           onClick={(e) => pickAt(e.clientX, e.clientY)}
         />
         {area && (

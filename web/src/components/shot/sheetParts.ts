@@ -8,7 +8,7 @@ export type Nearby = {
   onStep: (delta: 1 | -1) => void
 }
 
-export { XG_DIGITS } from '../../units'
+export { XG_DIGITS } from '../../utils/format'
 
 /** The feature drawings shown when a shot opens. */
 export const DEFAULT_LAYERS: Record<FreezeLayer, boolean> = {

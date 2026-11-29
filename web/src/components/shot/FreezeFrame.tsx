@@ -1,10 +1,10 @@
 import type { FreezeLayer } from '../../features'
 import type { Player } from '../../types'
-import { HALF_WIDTH, inTriangle, merge, sx, sy } from '../pitch/pitchGeometry'
 import { HalfPitchLines } from '../pitch/HalfPitchLines'
 import { ballFlight, type BallEnd } from './ballFlight'
-import { YARD } from '../../units'
 import { BallIcon } from './Ball'
+import { HALF_WIDTH, inTriangle, merge, sx, sy } from '../../utils/pitchGeometry'
+import { YARD } from '../../utils/units'
 
 /**
  * The freeze frame on the shot map's goal-at-the-top view, at least the 42

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { fieldSpec, numberLimits, setFieldFilter, type Filter } from '../../filters'
+import { formatDecimal } from '../../utils/format'
 
 /** The comparisons a number filter can make, as symbols, the way Grafana shows them. */
 export type Op = '=' | '!=' | '<' | '<=' | '>' | '>=' | 'between' | 'notBetween'
@@ -73,7 +74,7 @@ export function RangeRow({
   }, [menuAt])
 
   const lim = numberLimits(filter.field, range)
-  const fmt = (n: number) => String(Number.isInteger(n) ? n : Number(n.toFixed(2)))
+  const fmt = formatDecimal
   const unit = spec.unit ? ` ${spec.unit}` : ''
   const span = lim.min != null && lim.max != null ? `${fmt(lim.min)} to ${fmt(lim.max)}${unit}` : ''
   // A number typed outside the range is pulled back into it on leaving the box.
