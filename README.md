@@ -1,4 +1,4 @@
-# Statsbomb-XG-Tool
+# xG Shot Explorer
 
 Stores StatsBomb football shots, freeze frames and xG model results as Parquet,
 and queries them with DuckDB from R or the browser.
@@ -124,3 +124,17 @@ modelled, features like `nearest_defender` are partly measuring their model.
 
 `downloads/` holds the original JSON. Safe to delete once `build.R` has
 finished — nothing else needs it.
+
+## Licence and data terms
+
+The code is under the [MIT licence](LICENSE).
+
+The football data is not. It comes from [StatsBomb Open Data](https://github.com/hudl/open-data)
+and is used under the [StatsBomb Public Data User Agreement](https://github.com/hudl/open-data/blob/master/LICENSE.pdf):
+
+- The data belongs to StatsBomb. No data files are kept in this repository.
+- It may not be sold or used commercially, so the site carries no ads or paid features.
+- Any published analysis must credit StatsBomb with their logo. The site's footer does this.
+- Conclusions drawn here are ours, not StatsBomb's.
+
+xG Shot Explorer is not affiliated with or endorsed by StatsBomb or Hudl.

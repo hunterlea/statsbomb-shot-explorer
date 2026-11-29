@@ -1,8 +1,10 @@
 /**
  * The footer: chalk white under a yellow line, like the header.
  *
- * StatsBomb's open-data terms ask anyone publishing work with the data to name
- * StatsBomb as the source and show their logo, so both are here.
+ * StatsBomb's Public Data User Agreement (clause 1.4) asks anyone publishing
+ * analysis of the data to credit StatsBomb with their logo, so both are here.
+ * The agreement also says published analysis is not necessarily StatsBomb's
+ * own view, which the line under the credit repeats.
  *
  * Placeholders in [BRACKETS] are still to be filled in, and links marked
  * "Coming soon" have no target yet.
@@ -75,6 +77,18 @@ export function Footer() {
             </a>
             , downloaded {DATA_DATE}. StatsBomb xG is StatsBomb's own. M1 to M5 are models from the thesis.
           </p>
+          <p className="m-0 max-w-[380px] text-[13px] leading-[1.5] text-muted">
+            The data belongs to StatsBomb and is used under their{' '}
+            <a
+              href="https://github.com/hudl/open-data/blob/master/LICENSE.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              open data terms
+            </a>
+            . The analysis here is ours, not StatsBomb's.
+          </p>
         </div>
         <Column title="The research" links={RESEARCH} />
         <Column title="Code" links={CODE} />
@@ -99,7 +113,18 @@ export function Footer() {
             </a>{' '}
             and <span className="font-semibold text-ink">Rejoice [SURNAME]</span>
           </span>
-          <span>© 2026 · Not affiliated with StatsBomb</span>
+          <span>
+            © 2026 · Code under the{' '}
+            <a
+              href="https://github.com/hunterlea/statsbomb-shot-explorer/blob/main/LICENSE"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              MIT licence
+            </a>{' '}
+            · Not affiliated with or endorsed by StatsBomb
+          </span>
         </div>
       </div>
     </footer>
