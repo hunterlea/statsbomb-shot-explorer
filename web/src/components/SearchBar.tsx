@@ -11,6 +11,7 @@ import {
   type Operator,
 } from '../filters'
 import { prettyName, searchSuggestions, type Suggestion } from '../queries'
+import { hasPredictions } from '../db/duck'
 
 /** What the bar has open: the field menu, or the editor for one field. */
 export type Editing =
@@ -30,7 +31,15 @@ type Props = {
 }
 
 /** Fields edited as a checklist of real values. */
-const LIST_FIELDS: FieldKey[] = ['competition', 'season', 'bodyPart', 'shotType', 'outcome', 'playPattern']
+const LIST_FIELDS: FieldKey[] = [
+  'competition',
+  'season',
+  'bodyPart',
+  'shotType',
+  'outcome',
+  'playPattern',
+  'excludedReason',
+]
 
 type EditorKind = 'list' | 'text' | 'range' | 'boolean'
 
@@ -67,7 +76,9 @@ export function SearchBar({ filters, search, options, editing, onEditing, onSear
   }, [editing])
 
   const close = () => onEditing(null)
-  const chips = filters.filter((f) => f.field !== 'competition' && f.field !== 'season')
+  const chips = filters.filter(
+    (f) => f.field !== 'competition' && f.field !== 'season' && f.field !== 'inModelSet' && f.field !== 'dataSplit',
+  )
   const comp = filterOnField(filters, 'competition')
   const season = filterOnField(filters, 'season')
   const anything = filters.length > 0 || search.trim() !== ''
@@ -113,6 +124,7 @@ export function SearchBar({ filters, search, options, editing, onEditing, onSear
         expanded={editing?.kind === 'edit' && editing.field === 'season'}
         onClick={() => onEditing({ kind: 'edit', field: 'season' })}
       />
+      <ShotSetControl filters={filters} onChange={onChange} />
 
       {chips.map((f) => (
         <span key={f.id} className="inline-flex h-10 items-center overflow-hidden rounded-lg bg-yellow text-[14px] text-ink">
@@ -204,6 +216,68 @@ export function SearchBar({ filters, search, options, editing, onEditing, onSear
             close()
           }}
         />
+      )}
+    </div>
+  )
+}
+
+/**
+ * Quick switches for the modelling set: all shots, only the modelled ones, or
+ * only the ones outside it. Among the modelled, training or test.
+ */
+function ShotSetControl({ filters, onChange }: { filters: Filter[]; onChange: (next: Filter[]) => void }) {
+  const modelled = filterOnField(filters, 'inModelSet')?.value
+  const split = filterOnField(filters, 'dataSplit')?.value
+  const current = modelled === 'true' ? 'true' : modelled === 'false' ? 'false' : 'all'
+
+  const setModelled = (v: 'true' | 'false' | null) => {
+    let next = setFieldFilter(filters, 'inModelSet', v ? { operator: 'is', value: v } : null)
+    // The split only means something among modelled shots.
+    if (v !== 'true') next = setFieldFilter(next, 'dataSplit', null)
+    onChange(next)
+  }
+
+  const segment = (active: boolean) =>
+    `h-8 rounded-md px-3 text-[13px] font-semibold transition-colors ${
+      active ? 'bg-yellow text-ink' : 'text-chalk hover:bg-chalk/15'
+    }`
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="Which shots to show" className="flex gap-0.5 rounded-lg border border-chalk/35 bg-chalk/10 p-[3px]">
+        {(
+          [
+            ['all', 'All shots', () => setModelled(null)],
+            ['true', 'Modelled', () => setModelled('true')],
+            ['false', 'Not modelled', () => setModelled('false')],
+          ] as const
+        ).map(([v, label, go]) => (
+          <button key={v} type="button" aria-pressed={current === v} onClick={go} className={segment(current === v)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {hasPredictions && current === 'true' && (
+        <div role="group" aria-label="Training or test shots" className="flex gap-0.5 rounded-lg border border-chalk/35 bg-chalk/10 p-[3px]">
+          {(
+            [
+              [undefined, 'Both'],
+              ['train', 'Training'],
+              ['test', 'Test'],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={(split ?? undefined) === v}
+              onClick={() => onChange(setFieldFilter(filters, 'dataSplit', v ? { operator: '=', value: v } : null))}
+              className={segment((split ?? undefined) === v)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   )

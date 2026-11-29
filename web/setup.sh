@@ -15,15 +15,21 @@ cd "$(dirname "$0")"
 
 echo "=== Checking for the Parquet files ==="
 
-if [ ! -f ../data/shots.parquet ]; then
-  echo "Missing ../data/shots.parquet"
+missing=0
+for f in shots freeze_frames predictions matches competitions; do
+  if [ ! -f "../data/$f.parquet" ]; then
+    echo "Missing ../data/$f.parquet"
+    missing=1
+  fi
+done
+
+if [ "$missing" = 1 ]; then
   echo
   echo "Build them first, in the parent folder:"
   echo
-  echo "    Rscript build.R sample"
+  echo "    Rscript build.R"
   echo
-  echo "That downloads about 2,254 matches and takes 30-60 minutes."
-  echo "It only needs to be done once."
+  echo "It reads the modelling data saved in data/ and takes about a minute."
   exit 1
 fi
 
@@ -33,6 +39,8 @@ ls -lh ../data/*.parquet | awk '{print "  " $9 "  " $5}'
 echo
 echo "=== Copying them into public/data/ ==="
 mkdir -p public/data
+# Clear out tables from an older build first, so nothing stale is served.
+rm -f public/data/*.parquet
 cp ../data/*.parquet public/data/
 
 echo

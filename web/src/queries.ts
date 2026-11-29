@@ -161,7 +161,7 @@ export async function seasons(): Promise<string[]> {
  * better than free text: no typos, and the available values are visible.
  */
 export async function distinctValues(
-  column: 'body_part' | 'shot_type' | 'outcome' | 'play_pattern',
+  column: 'body_part' | 'shot_type' | 'outcome' | 'play_pattern' | 'excluded_reason',
 ): Promise<string[]> {
   const rows = await query<{ value: string | null }>(
     `SELECT DISTINCT ${column} AS value FROM shots

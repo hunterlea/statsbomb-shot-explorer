@@ -63,3 +63,7 @@ web/public/duckdb-wasm/
 # ---- Secrets ----------------------------------------------------------------
 .env
 .env.*
+
+# ---- Copies and shortcuts of the data folder, never in git ---------------
+*.zip
+*.lnk

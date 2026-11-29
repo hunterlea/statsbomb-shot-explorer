@@ -12,6 +12,7 @@
  *      "AS Roma" and "O'Neill" both survive.
  */
 
+import { hasPredictions } from './db/duck'
 import { sqlText } from './queries'
 
 /** Which operators each kind of field allows. */
@@ -157,6 +158,33 @@ export const FIELDS = {
     kind: 'boolean',
     operators: ['is'],
   },
+  inModelSet: {
+    label: 'In modelling set',
+    hint: 'Men\'s open-play shots the xG models were fitted and tested on',
+    group: 'xG',
+    column: 's.in_model_set',
+    kind: 'boolean',
+    operators: ['is'],
+  },
+  /**
+   * Training or test, among the shots that were modelled. Not in the menu:
+   * the shot bar's split control sets it. Needs predictions.parquet.
+   */
+  dataSplit: {
+    label: 'Training or test',
+    hint: 'Which side of the modelling split a shot fell on',
+    column: 's.shot_id',
+    kind: 'text',
+    operators: ['='],
+  },
+  excludedReason: {
+    label: 'Why not modelled',
+    hint: 'Why a shot is outside the modelling set',
+    group: 'xG',
+    column: 's.excluded_reason',
+    kind: 'text',
+    operators: ['=', '!=', 'contains', 'anyOf'],
+  },
   underPressure: {
     label: 'Under pressure',
     hint: 'StatsBomb tagged the shooter as under pressure',
@@ -268,6 +296,13 @@ export function removeFilter(draft: Filter[], id: string): Filter[] {
 export function filterToSql(filter: Filter): string | null {
   const spec = FIELDS[filter.field]
   const value = filter.value.trim()
+
+  if (filter.field === 'dataSplit') {
+    // Only shots with a prediction have a split, so this asks predictions.
+    // Without that file the filter is ignored rather than breaking the query.
+    if (!hasPredictions || (value !== 'train' && value !== 'test')) return null
+    return `CAST(s.shot_id AS VARCHAR) IN (SELECT CAST(shot_id AS VARCHAR) FROM predictions WHERE "set" = ${sqlText(value)})`
+  }
 
   if (spec.kind === 'boolean') {
     if (value !== 'true' && value !== 'false') return null
