@@ -62,7 +62,7 @@ The pitch is 120 by 80 yards, so 1 metre is about 1.1 units.
 
 ### Sanity check on those measures
 
-Goals have the keeper **9.77 yards** away on average. Non-goals have him
+Goals have the keeper **9.77 yards** away on average. Non-goals have the keeper
 **16.97** yards away. Closer keeper, more likely goal.
 
 ## Learning the SQL
@@ -92,8 +92,8 @@ db_query("
 ## If you want to run a model
 
 The last chunk of `ask.R` builds a table ready to hand to XGBoost or a logistic
-regression, filtered to the sample used in the thesis (male, senior, from 2015
-onwards, no penalties).
+regression, filtered to the modelling sample (male, senior, from 2015 onwards, no
+penalties).
 
 No models are run here. This stores the data and answers questions about it.
 
@@ -116,7 +116,7 @@ what is in this database.
 **Whether the non-360 freeze frames are camera observations or partly
 reconstructed is unconfirmed.** StatsBomb say they collect a freeze frame for
 every event, which suggests the same thing, but that should be checked in their
-data documentation before a thesis chapter depends on it. If those frames are
+data documentation before any analysis depends on it. If those frames are
 modelled, features like `nearest_defender` are partly measuring their model.
 
 ## Scratch folder

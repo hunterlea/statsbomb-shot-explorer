@@ -26,6 +26,10 @@ export const shotSchema = z.object({
   has_freeze_frame: z.boolean(),
   // The goalkeeper's name, from player_name_GK on shots.parquet.
   goalkeeper_name: z.string().nullable().optional(),
+  play_pattern: z.string().nullable().optional(),
+  // From the matches table, joined in for the sheet.
+  competition_name: z.string().nullable().optional(),
+  season_name: z.string().nullable().optional(),
 })
 
 export type Shot = z.infer<typeof shotSchema>
