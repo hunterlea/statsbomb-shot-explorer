@@ -5,7 +5,8 @@ import { Icon } from '../ui/icons'
 import { FeatureGroup } from './FeaturePanel'
 import { ShotData } from './ShotData'
 import { TopBar } from './TopBar'
-import { type FilterBy, chalkTab } from './sheetParts'
+import { type FilterBy } from './sheetParts'
+import { SegmentedControl } from '../ui/SegmentedControl'
 import { formatXg } from '../../utils/format'
 
 /** Phone only: one model's page, pushed over the shot. */
@@ -63,25 +64,17 @@ export function PushedModel({
               {formatXg(xg.value)}
             </span>
           </div>
-          <div role="tablist" aria-label="Show" className="flex gap-1 rounded-lg bg-rule p-[3px]">
-            {(
-              [
-                ['features', 'Model features'],
-                ['data', 'Shot data'],
-              ] as const
-            ).map(([v, label]) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                aria-selected={view === v}
-                onClick={() => onView(v)}
-                className={`flex-1 ${chalkTab(view === v)}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            kind="tabs"
+            label="Show"
+            options={[
+              ['features', 'Model features'],
+              ['data', 'Shot data'],
+            ]}
+            value={view}
+            onChange={onView}
+            segmentClass="flex-1"
+          />
         </div>
         <div className="px-4 pt-3 pb-6">
           {view === 'features' ? (

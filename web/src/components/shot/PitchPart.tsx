@@ -3,7 +3,8 @@ import type { FreezeLayer } from '../../features'
 import type { Player, Shot } from '../../types'
 import { FreezeFrame, FreezeFrameKey, frameAspect } from './FreezeFrame'
 import { ballEndOf, ballFlight } from './ballFlight'
-import { LAYER_LABELS, NO_LAYERS, chalkTab } from './sheetParts'
+import { LAYER_LABELS, NO_LAYERS } from './sheetParts'
+import { SegmentedControl } from '../ui/SegmentedControl'
 
 /**
  * The Shot page's pitch: the freeze frame with every player and the ball's
@@ -94,24 +95,17 @@ export function PitchPart({
         {note && <p className="m-0 text-[13px] text-muted">{note}</p>}
         {hasPlayers && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div role="group" aria-label="Freeze frame" className="flex gap-1 rounded-lg bg-rule p-[3px]">
-              {(
-                [
-                  [true, 'Freeze Frame Data'],
-                  [false, 'Only Shot Data'],
-                ] as const
-              ).map(([on, label]) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={withFrame === on}
-                  onClick={() => onWithFrame(on)}
-                  className={`px-4 ${chalkTab(withFrame === on)}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              kind="toggle"
+              label="Freeze frame"
+              options={[
+                [true, 'Freeze Frame Data'],
+                [false, 'Only Shot Data'],
+              ]}
+              value={withFrame}
+              onChange={onWithFrame}
+              segmentClass="px-4"
+            />
             {withFrame && (
               <div role="group" aria-label="Feature drawings" className="flex flex-wrap gap-1.5">
                 {LAYER_LABELS.map(([l, label]) => (

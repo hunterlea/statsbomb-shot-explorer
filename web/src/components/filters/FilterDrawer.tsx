@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { pillCount } from '../../filters'
-import { CloseButton, Drawer } from './Drawer'
+import { Drawer, DrawerFooter, DrawerHeader } from './Drawer'
 import { FilterPanel, type PanelProps } from './FilterPanel'
 import { formatCount } from '../../utils/format'
 
@@ -21,15 +21,15 @@ export function FilterDrawer({
   }, [open])
   return (
     <Drawer open={open} onClose={onClose} label="Close filters" titleId="filters-title" width="min(380px,100vw)">
-      <div className="flex min-h-[52px] flex-none items-center gap-2 py-1.5 pr-1.5 pl-4">
-        <h2 id="filters-title" className="m-0 font-display text-[24px] font-bold">
-          Filters
-        </h2>
-        {applied > 0 && <span className="badge px-2">{applied} applied</span>}
-        <CloseButton label="Close filters" onClick={onClose} />
-      </div>
+      <DrawerHeader
+        id="filters-title"
+        title="Filters"
+        badge={applied > 0 ? `${applied} applied` : undefined}
+        closeLabel="Close filters"
+        onClose={onClose}
+      />
       <FilterPanel {...props} searchRef={searchRef} />
-      <div className="flex flex-none items-center gap-3 border-t border-chalk/20 bg-panel-foot px-4 pt-3 pb-4">
+      <DrawerFooter>
         <button
           type="button"
           disabled={filters.length === 0}
@@ -41,7 +41,7 @@ export function FilterDrawer({
         <button type="button" onClick={onClose} className="btn-primary flex-1">
           Show {formatCount(shotCount)} {shotCount === 1 ? 'shot' : 'shots'}
         </button>
-      </div>
+      </DrawerFooter>
     </Drawer>
   )
 }

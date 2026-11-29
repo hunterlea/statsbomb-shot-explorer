@@ -89,3 +89,33 @@ export function CloseButton({ label, onClick }: { label: string; onClick: () => 
     </button>
   )
 }
+
+/** The drawer's top bar: a title, an optional count badge and the close button. */
+export function DrawerHeader({
+  id,
+  title,
+  badge,
+  closeLabel,
+  onClose,
+}: {
+  id: string
+  title: string
+  badge?: string
+  closeLabel: string
+  onClose: () => void
+}) {
+  return (
+    <div className="flex min-h-[52px] flex-none items-center gap-2 py-1.5 pr-1.5 pl-4">
+      <h2 id={id} className="m-0 font-display text-[24px] font-bold">
+        {title}
+      </h2>
+      {badge && <span className="badge px-2">{badge}</span>}
+      <CloseButton label={closeLabel} onClick={onClose} />
+    </div>
+  )
+}
+
+/** The drawer's bottom bar, for its main action. */
+export function DrawerFooter({ children }: { children: React.ReactNode }) {
+  return <div className="flex flex-none items-center gap-3 border-t border-chalk/20 bg-panel-foot px-4 pt-3 pb-4">{children}</div>
+}

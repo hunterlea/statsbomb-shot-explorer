@@ -9,7 +9,7 @@ import {
   type FieldKey,
   type Filter,
 } from '../../filters'
-import { SearchIcon } from '../ui/icons'
+import { SearchField } from './SearchField'
 import { PLURAL } from './filterParts'
 import { formatCount } from '../../utils/format'
 
@@ -53,25 +53,15 @@ export function Checklist({
   return (
     <div role="group" aria-label={`${fieldSpec(field).label} values`} className="flex flex-col gap-1.5 rounded-xl border border-line bg-card p-2 text-ink">
       {big && (
-        <label className="flex h-9 items-center gap-2 rounded-lg border border-line-strong px-2.5 focus-within:border-2 focus-within:border-grass focus-within:px-[9px]">
-          <SearchIcon />
-          <span className="sr-only">Search {fieldSpec(field).label.toLowerCase()}</span>
-          <input
-            type="search"
-            autoFocus
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && q) {
-                e.preventDefault()
-                e.stopPropagation()
-                setQ('')
-              }
-            }}
-            placeholder={`Search ${formatCount(all.length)} ${PLURAL[field] ?? 'values'}`}
-            className="min-w-0 flex-1 border-0 bg-transparent text-[14px] outline-none"
-          />
-        </label>
+        <SearchField
+          value={q}
+          onChange={setQ}
+          placeholder={`Search ${formatCount(all.length)} ${PLURAL[field] ?? 'values'}`}
+          label={`Search ${fieldSpec(field).label.toLowerCase()}`}
+          tone="chalk"
+          autoFocus
+          stopEscape
+        />
       )}
       <div className="flex flex-wrap items-center gap-x-1">
         <button type="button" className={action} onClick={() => emit([...new Set([...ticked, ...shown])])}>

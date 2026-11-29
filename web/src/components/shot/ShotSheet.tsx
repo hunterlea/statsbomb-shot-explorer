@@ -15,7 +15,8 @@ import { PitchPart } from './PitchPart'
 import { PushedModel } from './PushedModel'
 import { type Chip, ShotDetails } from './ShotDetails'
 import { TopBar } from './TopBar'
-import { DEFAULT_LAYERS, type Nearby, chalkTab } from './sheetParts'
+import { DEFAULT_LAYERS, type Nearby } from './sheetParts'
+import { SegmentedControl } from '../ui/SegmentedControl'
 import { formatXg, prettyName } from '../../utils/format'
 import { isOutsideModelSet } from '../../utils/shot'
 
@@ -196,29 +197,21 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
               on both pages. Shots outside the modelling set have no Models page. */}
           {!outside && (
             <div className="flex flex-none px-4 pt-4 md:px-6">
-              <div role="tablist" aria-label="Pages" className="flex gap-1 rounded-lg bg-rule p-[3px]">
-                {(
-                  [
-                    ['shot', 'Shot'],
-                    ['models', 'Models'],
-                  ] as const
-                ).map(([p, label]) => (
-                  <button
-                    key={p}
-                    type="button"
-                    role="tab"
-                    aria-selected={page === p}
-                    onClick={() => {
-                      setPage(p)
-                      setPushed(null)
-                      asideRef.current?.scrollTo({ top: 0 })
-                    }}
-                    className={`px-5 ${chalkTab(page === p)}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                kind="tabs"
+                label="Pages"
+                options={[
+                  ['shot', 'Shot'],
+                  ['models', 'Models'],
+                ]}
+                value={page}
+                onChange={(p) => {
+                  setPage(p)
+                  setPushed(null)
+                  asideRef.current?.scrollTo({ top: 0 })
+                }}
+                segmentClass="px-5"
+              />
             </div>
           )}
 

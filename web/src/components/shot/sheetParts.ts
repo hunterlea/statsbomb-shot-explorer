@@ -33,10 +33,6 @@ export const LAYER_LABELS: [FreezeLayer, string][] = [
 /** No drawings at all. */
 export const NO_LAYERS = Object.fromEntries(Object.keys(DEFAULT_LAYERS).map((l) => [l, false])) as Record<FreezeLayer, boolean>
 
-/** One tab in a switch on the chalk sheet: Shot or Models, freeze frame, features or data. */
-export const chalkTab = (active: boolean) =>
-  `h-9 rounded-md text-[14px] font-semibold ${active ? 'bg-card text-ink shadow-raised' : 'text-ink-soft'}`
-
 export type FilterBy = {
   onFilter: (field: FieldKey, value: string) => void
   isFiltered: (field: FieldKey, value: string) => boolean
