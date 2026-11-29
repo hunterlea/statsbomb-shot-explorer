@@ -119,7 +119,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-[10px] bg-grass"
+      className="relative w-full overflow-hidden rounded-control bg-grass"
       style={{
         aspectRatio: `${HALF_WIDTH} / ${depth + TOP}`,
         backgroundImage:
@@ -132,7 +132,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
         aria-hidden="true"
         className="absolute inset-0 h-full w-full"
       >
-        <rect x={0} y={-TOP} width={HALF_WIDTH} height={TOP} fill="#06140b" fillOpacity={0.28} />
+        <rect x={0} y={-TOP} width={HALF_WIDTH} height={TOP} fill="var(--color-grass-deep)" fillOpacity={0.28} />
         <HalfPitchLines depth={depth} halfway={false} goal={false} />
         <Goal />
 
@@ -150,7 +150,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
         )}
         {on.shadow && (
           <g>
-            <path d={shadows.join(' ') || 'M0 0'} fill="#06140b" fillOpacity={0.42} />
+            <path d={shadows.join(' ') || 'M0 0'} fill="var(--color-grass-deep)" fillOpacity={0.42} />
             <path d={open.join(' ') || 'M0 0'} fill="none" stroke="var(--color-yellow)" strokeWidth={5} vectorEffect="non-scaling-stroke" />
           </g>
         )}
@@ -172,7 +172,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
         )}
         {flight && end && (
           <g>
-            <line x1={s.x} y1={s.y} x2={end.x} y2={end.y} stroke="#06140b" strokeOpacity={0.45} strokeWidth={6} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            <line x1={s.x} y1={s.y} x2={end.x} y2={end.y} stroke="var(--color-grass-deep)" strokeOpacity={0.45} strokeWidth={6} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             <line
               x1={s.x}
               y1={s.y}
@@ -202,7 +202,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
               width: isKeeper ? 16 : 15,
               height: isKeeper ? 16 : 15,
               borderRadius: isKeeper ? 3 : 999,
-              background: p.teammate ? 'var(--color-chalk)' : isKeeper ? 'var(--color-keeper)' : '#0b1f14',
+              background: p.teammate ? 'var(--color-chalk)' : isKeeper ? 'var(--color-keeper)' : 'var(--color-grass-deep)',
               borderColor: p.teammate ? 'var(--color-ink)' : 'var(--color-chalk)',
               boxShadow: ringFor(p),
             }}
@@ -225,7 +225,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
           {flight.kind === 'blocked' ? (
             <span
               title="Blocked here"
-              className="absolute z-[4] -translate-x-1/2 -translate-y-1/2 font-display text-[22px] leading-none font-bold text-chalk [text-shadow:0_0_3px_#06140b,0_0_6px_#06140b]"
+              className="absolute z-[4] -translate-x-1/2 -translate-y-1/2 font-display text-[24px] leading-none font-bold text-chalk [text-shadow:0_0_3px_#06140b,0_0_6px_#06140b]"
               style={{ left: left(end.x), top: top(end.y) }}
             >
               ✕
@@ -293,7 +293,7 @@ export function FreezeFrameKey({
       {players && (
         <>
           <KeyItem className="size-3 rounded-full border-2 border-ink bg-chalk" label="Teammate" />
-          <KeyItem className="size-3 rounded-full border-2 border-chalk bg-[#0b1f14] ring-1 ring-ink/30" label="Defender" />
+          <KeyItem className="size-3 rounded-full border-2 border-chalk bg-grass-deep ring-1 ring-ink/30" label="Defender" />
           <KeyItem className="size-3 rounded-[2px] border-2 border-chalk bg-keeper ring-1 ring-ink/30" label="Goalkeeper" />
         </>
       )}

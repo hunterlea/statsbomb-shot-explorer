@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { shotSummaries, type PlotShot, type ShotSummary } from '../queries'
+import { CrossIcon, Icon } from './icons'
 
 type Props = {
   shots: PlotShot[]
@@ -63,7 +64,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
     <>
       <div className="flex items-center gap-2 pt-2.5 pr-1.5 pb-1.5 pl-3.5">
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 id="area-title" className="m-0 font-display text-[22px] leading-[1.1] font-bold">
+          <h2 id="area-title" className="m-0 font-display text-[24px] leading-[1.1] font-bold">
             {shots.length.toLocaleString()} shots here
           </h2>
           <span className="text-[13px] text-muted">
@@ -75,11 +76,9 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
           type="button"
           onClick={onClose}
           aria-label="Close the list"
-          className="chalk-btn grid size-11 flex-none place-items-center rounded-[10px]"
+          className="icon-btn"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <CrossIcon size={20} />
         </button>
       </div>
       <ul
@@ -114,9 +113,9 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
               <span className="num flex-none text-[15px] font-bold">
                 {r.statsbomb_xg != null ? r.statsbomb_xg.toFixed(2) : '—'}
               </span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none text-muted">
+              <Icon size={20} className="flex-none text-muted">
                 <path d="M9 6l6 6-6 6" />
-              </svg>
+              </Icon>
             </button>
           </li>
         ))}
@@ -125,7 +124,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
         <button
           type="button"
           onClick={() => onPick(0)}
-          className="h-11 w-full rounded-[10px] bg-grass text-[15px] font-bold text-chalk"
+          className="btn-primary btn-green w-full"
         >
           Analyse all {shots.length.toLocaleString()}, one by one
         </button>
@@ -147,9 +146,9 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
           role="dialog"
           aria-modal="true"
           aria-labelledby="area-title"
-          className="absolute inset-x-0 bottom-0 flex flex-col rounded-t-2xl bg-white text-ink shadow-[0_-12px_32px_rgba(6,20,11,0.35)]"
+          className="absolute inset-x-0 bottom-0 flex flex-col rounded-t-2xl bg-card text-ink shadow-sheet-up"
         >
-          <span aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-[#c9d6cc]" />
+          <span aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong" />
           {body}
         </div>
       </div>
@@ -162,7 +161,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
     <div
       role="dialog"
       aria-labelledby="area-title"
-      className="absolute z-[4] flex w-[360px] flex-col overflow-hidden rounded-xl bg-white text-ink shadow-[0_16px_40px_rgba(6,20,11,0.4)]"
+      className="absolute z-[4] flex w-[360px] flex-col overflow-hidden rounded-xl bg-card text-ink shadow-popover"
       style={{
         top: `clamp(0px, calc(${at.top}% - 60px), calc(100% - 440px))`,
         ...(right ? { left: `calc(${at.left}% + 40px)` } : { right: `calc(${100 - at.left}% + 40px)` }),

@@ -270,7 +270,7 @@ export function PitchKey({ notes, className = '' }: { notes: string[]; className
           <span
             id="pitch-notes"
             role="tooltip"
-            className="pointer-events-none invisible absolute top-[calc(100%+8px)] right-0 z-30 flex w-[min(300px,80vw)] flex-col gap-1.5 rounded-lg bg-white px-3 py-2.5 text-left text-[13px] leading-snug text-ink opacity-0 shadow-[0_10px_30px_rgba(6,20,11,0.4)] transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+            className="pointer-events-none invisible absolute top-[calc(100%+8px)] right-0 z-30 flex w-[min(300px,80vw)] flex-col gap-1.5 rounded-lg bg-card px-3 py-2.5 text-left text-[13px] leading-snug text-ink opacity-0 shadow-popover transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
           >
             {notes.map((n) => (
               <span key={n}>{n}</span>

@@ -7,11 +7,11 @@ export function BallGlyph({ cx, cy, r, ring }: { cx: number; cy: number; r: numb
   return (
     <g transform={`translate(${cx} ${cy}) scale(${k})`}>
       {ring && <circle r={14} fill={ring} />}
-      <circle r={11} fill="#ffffff" stroke="#123a24" strokeWidth={2} />
-      <path d="M0 -4.2 L4 -1.3 L2.5 3.4 L-2.5 3.4 L-4 -1.3 Z" fill="#123a24" />
+      <circle r={11} fill="var(--color-card)" stroke="var(--color-ink)" strokeWidth={2} />
+      <path d="M0 -4.2 L4 -1.3 L2.5 3.4 L-2.5 3.4 L-4 -1.3 Z" fill="var(--color-ink)" />
       <path
         d="M0 -4.2 L0 -10.4 M4 -1.3 L9.9 -3.2 M2.5 3.4 L6.1 8.4 M-2.5 3.4 L-6.1 8.4 M-4 -1.3 L-9.9 -3.2"
-        stroke="#123a24"
+        stroke="var(--color-ink)"
         strokeWidth={1.6}
         strokeLinecap="round"
       />
