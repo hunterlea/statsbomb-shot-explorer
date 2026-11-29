@@ -1,15 +1,12 @@
 # Normalise line endings so files don't churn between Windows and Linux.
 * text=auto
 
-# Keep R and Python sources as LF regardless of checkout platform.
+# Keep sources as LF regardless of checkout platform.
 *.R      text eol=lf
-*.Rmd    text eol=lf
-*.qmd    text eol=lf
-*.py     text eol=lf
-*.sql    text eol=lf
 *.md     text eol=lf
+*.sh     text eol=lf
 
-# Parquet and RDS are binary -- never let git try to normalise them.
+# Data files are binary -- never let git try to normalise them.
 *.parquet binary
 *.rds     binary
 *.RData   binary
