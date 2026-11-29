@@ -175,10 +175,7 @@ export function Pitch({ shots, selectedId, selectedGoal, hoverId = null, onPick,
   return (
     <div
       className="mx-auto flex w-full flex-col gap-3"
-      // As wide as the column allows (up to 1200px), but short enough that the
-      // header, totals, pitch and the white space at the top of the footer
-      // all fit on the first screen: --pitch-reserve (index.css) is all but the
-      // pitch. It never shrinks below 480px wide.
+      // 480-1200px wide, short enough that header, totals, pitch and footer top fit on screen.
       style={{ maxWidth: `min(1200px, max(480px, calc((100dvh - var(--pitch-reserve)) * ${HALF_WIDTH / HALF_DEPTH})))` }}
     >
       <div

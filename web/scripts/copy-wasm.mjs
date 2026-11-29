@@ -1,14 +1,6 @@
 /**
- * Copy DuckDB's WebAssembly files into public/ so they are served from our own
- * origin instead of a CDN.
- *
- * Two reasons this is the right default here:
- *   1. A CDN worker cannot be loaded cross-origin. Serving locally is the only
- *      thing that works.
- *   2. No internet needed after the first npm install, which matters for a tool
- *      meant to just run from a clone.
- *
- * Runs automatically after npm install (postinstall).
+ * postinstall: copy DuckDB's WebAssembly files into public/, because a CDN
+ * worker cannot be loaded cross-origin.
  */
 
 import { cp, mkdir, readdir } from 'node:fs/promises'

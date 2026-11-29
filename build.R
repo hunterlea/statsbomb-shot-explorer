@@ -12,9 +12,9 @@
 #      matches.parquet        one row per match
 #      competitions.parquet   one row per competition and season
 #
-#    Nothing is downloaded and no feature is recalculated. The model features
-#    and predictions are copied exactly as the pipeline saved them, so the
-#    explorer always agrees with the models.
+#    Nothing is downloaded. The model features and predictions are copied as
+#    the pipeline saved them; only a few display columns are derived here
+#    (season_start, excluded_reason, ball_speed).
 #
 #  HOW TO RUN
 #    Rscript build.R
@@ -167,36 +167,17 @@ keeper_names <- frames |>
 #  Shots
 # =============================================================================
 #
-# Every open-data shot is kept, not only the modelling set. A shot outside the
-# set says why in excluded_reason, checked in the order the pipeline filters:
-#
-#   Women's competition   only men's competitions are modelled
-#   Penalty
-#   Set piece             direct free kicks, corners and kick-offs
-#   Off camera
-#   No keeper in frame
-#   Missing feature       one of the 54 model features could not be worked out
-#
-# Those shots keep their location, outcome, freeze frame and StatsBomb xG, and
-# have no model features or model xG.
+# Every open-data shot is kept. excluded_reason gives the first pipeline filter
+# a shot outside the modelling set fails; "Other reason" covers the rest.
 
 in_cleaned <- cleaned |> select(id, off_cam, location.x.GK)
 
 # ---- Where the ball ended up ------------------------------------------------
 #
-# StatsBomb records where each shot ended as end_location: [x, y] or
-# [x, y, z]. z is the height in yards where the ball ended: on the goal line
-# for goals, posts and shots off target, where the keeper stopped it for
-# saves. Blocked and wayward shots have no z. There is no path in
-# between: no peak height, no curl, no speed reading.
-#
-# ball_speed is the one thing derived here: the straight distance on the
-# ground from the shot to its end, divided by the event's duration, in yards
-# per second. It is the same sum as StatsBombR's avevelocity. duration is
-# recorded loosely (some shots last a few hundredths of a second), so a few
-# per cent of values are impossible; the explorer only shows speeds between
-# 3 and 45 metres per second. It happens after the shot, so it is never a
-# model feature.
+# end_location is [x, y] or [x, y, z]; z is the height in yards where the ball
+# ended, missing for blocked and wayward shots. ball_speed is ground distance /
+# duration in yards per second (StatsBombR's avevelocity). duration is loose, so
+# the explorer shows only 3-45 m/s.
 
 end_part <- function(v, i) {
   if (is.null(v) || length(v) < i) NA_real_ else as.numeric(v[[i]])
@@ -239,7 +220,7 @@ shots <- all_shots |>
       shot_type != "Open Play"    ~ "Set piece",
       off_cam %in% TRUE           ~ "Off camera",
       is.na(location.x.GK)        ~ "No keeper in frame",
-      TRUE                        ~ "Missing feature"
+      TRUE                        ~ "Other reason"
     )
   ) |>
   mutate(ball_speed = ifelse(duration > 0,
@@ -250,11 +231,8 @@ shots <- all_shots |>
 
 # ---- The model features ------------------------------------------------------
 #
-# Copied from shots_model.rds under the pipeline's own column names, which is
-# how the explorer looks them up. A few are already on the shot under
-# StatsBomb's shorter names (body_part, minute and so on), so they are not
-# added twice. The keeper's position gets the underscore names the explorer
-# reads. Yes/no features stored as 0/1 become true/false.
+# Copied under the pipeline's column names, skipping ones already on the shot.
+# 0/1 flags become true/false.
 
 already_on_shot <- c("goal", "shot.statsbomb_xg", "match_id",
                      "shot.body_part.name", "play_pattern.name",
@@ -297,13 +275,9 @@ write_table(shots, "shots", paste(
 #  Predictions
 # =============================================================================
 #
-# One row per modelled shot, one column per model:
-#
 #   xg_m<N>_logit   logistic regression, model N
 #   xg_m<N>_xgb     XGBoost, model N
 #   xg_m5_xgb_oof   XGBoost M5, out of fold (empty if that file is missing)
-#
-# The pipeline's model names map to the explorer's like this.
 
 tiers <- c(std = "m1", std_ff = "m2", std_ctx = "m3", std_ctx_ff = "m4", full = "m5")
 model_short <- c(logistic = "logit", xgboost = "xgb")
@@ -317,9 +291,7 @@ wide <- preds |>
   select(id, set, column, pred) |>
   tidyr::pivot_wider(names_from = column, values_from = pred)
 
-# set is "train" or "test". A training shot's value comes from a model that
-# saw it, so the explorer marks it "seen in training". The out-of-fold M5
-# value, when present, replaces that for M5.
+# set is "train" or "test"; out-of-fold M5, when present, replaces in-sample M5.
 oof_path <- file.path(DATA, "predictions_oof.rds")
 if (file.exists(oof_path)) {
   oof <- readRDS(oof_path) |> transmute(id, xg_m5_xgb_oof = as.numeric(pred))

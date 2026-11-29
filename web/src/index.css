@@ -1,15 +1,9 @@
 @import 'tailwindcss';
 
 /*
- * Matchday pitch.
- *
- * The page is the grass: a deep green with faint mow stripes. Chalk white is
- * the second colour, for the header, the sheet and every line on the pitch.
- * Yellow is the only accent and it always means the same things: a goal, an
- * applied filter, or the thing to look at next.
- *
- * Type: Barlow for text, Barlow Condensed for headings and big numbers, and a
- * plain monospace for feature names, which are code identifiers.
+ * Grass page, chalk for surfaces and lines, yellow as the only accent (a goal,
+ * an applied filter, or what to look at next). Barlow for text, Barlow
+ * Condensed for headings and numbers, monospace for feature names.
  *
  * Type scale. Text: 12, 13, 14, 15px. Headings and big numbers: 20, 24, 30,
  * and 52px for the shot's outcome (40px on phones). Every sheet and drawer

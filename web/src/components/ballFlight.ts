@@ -1,21 +1,11 @@
 /**
- * What StatsBomb tells us about the ball after it was struck.
- *
- * StatsBomb records one thing: shot.end_location, where the shot ended, as
- * [x, y] or [x, y, z]. z is the height in yards where the ball ended: on the
- * goal line for goals, posts and shots off target, where the keeper stopped
- * it for saves. Blocked and wayward shots have no z.
- *
- * Everything else here is worked out from that and is labelled as such:
- *
- *   distance   straight line on the ground from the shot to the end point
- *   speed      that distance over the event's duration (build.R, ball_speed).
- *              duration is recorded loosely, so a speed outside
- *              MIN_SPEED..MAX_SPEED metres per second is treated as unknown.
- *
- * There is no path in between: no peak height, no curl, no speed off the
- * boot. The pitch draws a straight line, and nothing claims more.
+ * The ball after the strike. Recorded: where it ended (z, the height, is
+ * missing for blocked and wayward shots). Derived: ground distance, and speed
+ * from duration, unknown outside MIN_SPEED..MAX_SPEED. The path is drawn
+ * straight because nothing in between is recorded.
  */
+
+import { YARD } from '../units'
 
 export type BallEnd = {
   x: number
@@ -40,7 +30,6 @@ export type Flight = {
   speedKmh: number | null
 }
 
-export const YARD = 0.9144
 /** Slowest and fastest believable average speeds, in metres per second. */
 export const MIN_SPEED = 3
 export const MAX_SPEED = 45

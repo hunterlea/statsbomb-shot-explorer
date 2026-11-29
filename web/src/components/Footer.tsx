@@ -1,19 +1,10 @@
 /**
- * The footer: chalk white under a yellow line, like the header.
- *
- * StatsBomb's Public Data User Agreement (clause 1.4) asks anyone publishing
- * analysis of the data to credit StatsBomb with their logo, so both are here.
- * The agreement also says published analysis is not necessarily StatsBomb's
- * own view, which the line under the credit repeats.
- *
- * Placeholders in [BRACKETS] are still to be filled in, and links marked
- * "Coming soon" have no target yet.
+ * StatsBomb's Public Data User Agreement (clause 1.4) asks for their logo and
+ * credit, and says published analysis is not their view. Links with no href
+ * show as "Coming soon".
  */
 
 import { Icon } from './icons'
-
-/** When the data was downloaded from StatsBomb's open-data repository. */
-const DATA_DATE = '[DATA DATE]'
 
 type FooterLink = {
   icon: React.ReactNode
@@ -25,14 +16,12 @@ type FooterLink = {
 }
 
 const RESEARCH: FooterLink[] = [
-  // Add href and external: true once the [THESIS LINK] is known.
   { icon: <DocIcon />, text: 'Thesis', sub: 'Honours project, PDF' },
   { icon: <PosterIcon />, text: 'Research poster', sub: 'The findings on one page' },
   { icon: <NewsIcon />, text: 'Article summary', sub: 'A short read on the findings' },
 ]
 
 const CODE: FooterLink[] = [
-  // The project's name as the title, and whose account it is under it.
   {
     icon: <GitHubIcon />,
     text: 'Honours-Project-xG',
@@ -49,15 +38,30 @@ const CODE: FooterLink[] = [
   },
 ]
 
-const CONTACT: FooterLink[] = [
-  { icon: <MailIcon />, text: 'Email us', sub: '[EMAIL ADDRESS]', href: 'mailto:[EMAIL ADDRESS]' },
-  { icon: <GlobeIcon />, text: 'Our website', sub: '[WEBSITE NAME]' },
-]
-
 export function Footer() {
   return (
     <footer className="mt-auto border-t-[3px] border-yellow bg-chalk text-ink">
-      <div className="mx-auto flex max-w-[1600px] flex-col gap-7 px-4 pt-7 pb-6 md:grid md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] md:gap-10 md:px-10 md:pt-10 md:pb-8">
+      <section aria-labelledby="about-title" className="mx-auto max-w-[1600px] px-4 pt-7 md:px-10 md:pt-10">
+        <h2 id="about-title" className="m-0 mb-1.5 text-[13px] font-semibold text-muted">
+          About
+        </h2>
+        <div className="flex max-w-[760px] flex-col gap-2 text-[14px] leading-[1.55] text-ink-soft">
+          <p className="m-0">
+            A website for exploring football shots from StatsBomb Open Data, and for seeing the results of Alan Hunter
+            and Rejoice Mhuru's honours project, which asked whether freeze-frame context improves expected goals (xG)
+            models.
+          </p>
+          <p className="m-0">
+            Every shot is drawn on a pitch (a sample of 20,000 until you add a filter). Filter by player, team or
+            competition, and, for the shots used in the project's models, by any model feature.
+          </p>
+          <p className="m-0">
+            Open a shot to see its freeze frame, where the ball went, and StatsBomb's xG. Modelled shots also show xG
+            from the project's five models, each fitted as both a logistic regression and XGBoost.
+          </p>
+        </div>
+      </section>
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-7 px-4 pt-7 pb-6 md:grid md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))] md:gap-10 md:px-10 md:pt-10 md:pb-8">
         <div className="flex min-w-0 flex-col gap-3.5">
           <a
             href="https://github.com/hudl/open-data"
@@ -78,7 +82,7 @@ export function Footer() {
             >
               StatsBomb Open Data
             </a>
-            , downloaded {DATA_DATE}. StatsBomb xG is StatsBomb's own model. M1 to M5 come from Alan Hunter's honours thesis.
+            . StatsBomb xG is StatsBomb's own model. M1 to M5 come from Alan Hunter and Rejoice Mhuru's honours project.
           </p>
           <p className="m-0 max-w-[380px] text-[13px] leading-[1.5] text-muted">
             The data belongs to StatsBomb and is used under their{' '}
@@ -95,29 +99,19 @@ export function Footer() {
         </div>
         <Column title="Research" links={RESEARCH} />
         <Column title="Code" links={CODE} />
-        <Column title="Contact" links={CONTACT} />
       </div>
 
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-[1600px] flex-col items-start justify-between gap-x-6 gap-y-2 px-4 py-3.5 text-[13px] text-muted md:flex-row md:items-center md:px-10">
           <span>
             Created by{' '}
-            <a href="https://github.com/hunterlea" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink">
-              hunterlea
-            </a>{' '}
+            <span className="font-semibold text-ink">Leanne Hunter</span>{' '}
             · Research and models by{' '}
-            <a
-              href="https://github.com/alangrayhunter"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-ink"
-            >
-              Alan Hunter
-            </a>{' '}
-            and <span className="font-semibold text-ink">Rejoice [SURNAME]</span>
+            <span className="font-semibold text-ink">Alan Hunter</span> and{' '}
+            <span className="font-semibold text-ink">Rejoice Mhuru</span>
           </span>
           <span>
-            © 2026 · Code under the{' '}
+            © 2026 Leanne Hunter · Code under the{' '}
             <a
               href="https://github.com/hunterlea/statsbomb-shot-explorer/blob/main/LICENSE"
               target="_blank"
@@ -222,24 +216,6 @@ function NewsIcon() {
     <Icon>
       <path d="M4 5h13v14H6a2 2 0 0 1-2-2z" />
       <path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" />
-    </Icon>
-  )
-}
-
-function MailIcon() {
-  return (
-    <Icon>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M3 7l9 6 9-6" />
-    </Icon>
-  )
-}
-
-function GlobeIcon() {
-  return (
-    <Icon>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
     </Icon>
   )
 }

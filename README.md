@@ -1,10 +1,17 @@
 # xG Shot Explorer
 
-A website for exploring football shots from [StatsBomb Open Data](https://github.com/hudl/open-data).
-Every shot is drawn on a pitch. Filter by player, team, competition or any model
-feature, then open a shot to see the freeze frame, where the ball went, and its
-xG from StatsBomb and from five xG models, each fitted as logistic regression
-and XGBoost.
+A website for exploring football shots from
+[StatsBomb Open Data](https://github.com/hudl/open-data), and for seeing the
+results of Alan Hunter and Rejoice Mhuru's honours project, which asked whether
+freeze-frame context improves expected goals (xG) models.
+
+Every shot is drawn on a pitch (a sample of 20,000 until you add a filter).
+Filter by player, team or competition, and, for the shots used in the
+project's models, by any model feature.
+
+Open a shot to see its freeze frame, where the ball went, and StatsBomb's xG.
+Modelled shots also show xG from the project's five models, each fitted as both
+a logistic regression and XGBoost.
 
 It runs entirely in the browser: the data is a set of Parquet files queried
 with DuckDB, so there is no server or database to run.
@@ -21,8 +28,8 @@ with DuckDB, so there is no server or database to run.
 1. **Add the data.** Copy the xG modelling pipeline's saved R files into a
    `data/` folder at the top of the repo:
    `shots_comp_info.rds`, `shots_cleaned.rds`, `shots_model.rds`,
-   `predictions.rds` and `Comp_Match_Data.RData` (plus `predictions_oof.rds`
-   if you have it). They are large, so they are never committed.
+   `predictions.rds` and `Comp_Match_Data.RData`. They are large, so they are
+   never committed.
 
 2. **Build the tables.** This takes about a minute and writes the Parquet
    files into `data/`.

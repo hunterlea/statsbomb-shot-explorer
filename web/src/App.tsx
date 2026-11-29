@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { onLoadStage, openDb } from './db/duck'
+import { hasPredictions, onLoadStage, openDb } from './db/duck'
 import { LoadError, Loading, Masthead, type Stage } from './components/Loading'
 import { rangesFor, shotColumns, shotDetail, shotsWhere, totals, valuesFor, type PlotShot } from './queries'
+import { formatXg, XG_DIGITS } from './units'
 import { Pitch, PitchKey } from './components/Pitch'
 import {
   AddFilterSheet,
@@ -18,6 +19,7 @@ import { ShotSheet } from './components/ShotSheet'
 import {
   filtersFromUrl,
   filtersToSql,
+  usableFilters,
   filtersToUrl,
   addValue,
   clickRange,
@@ -45,16 +47,18 @@ const PLOT_LIMIT = 20000
 type Totals = Awaited<ReturnType<typeof totals>>
 const NO_TOTALS: Totals = { shots: 0, goals: 0, conversion: 0, meanXg: null }
 
-/**
- * The filters, applied the moment they change and kept in the URL so a link
- * carries the exact question.
- */
+/** The filters, kept in the URL. */
 function useUrlFilters() {
   const [filters, setFilters] = useState<Filter[]>(() => filtersFromUrl(window.location.search))
 
   useEffect(() => {
-    const url = filtersToUrl(filters)
-    window.history.replaceState(null, '', url ? `?${url}` : window.location.pathname)
+    // Only the filter params are rewritten; anything else in the URL stays.
+    const params = new URLSearchParams(window.location.search)
+    params.delete('f')
+    params.delete('conj')
+    for (const [k, v] of new URLSearchParams(filtersToUrl(filters))) params.append(k, v)
+    const qs = params.toString()
+    window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname)
   }, [filters])
 
   return { filters, setFilters }
@@ -69,7 +73,6 @@ function App() {
   const [ranges, setRanges] = useState<Ranges>({})
   const [columns, setColumns] = useState<Set<string> | null>(null)
   const [addOpen, setAddOpen] = useState(false)
-  // The shot under the pointer in the list of shots in a square.
   const [hoverId, setHoverId] = useState<string | null>(null)
   const [shots, setShots] = useState<PlotShot[]>([])
   const [summary, setSummary] = useState<Totals>(NO_TOTALS)
@@ -78,14 +81,15 @@ function App() {
   const filterButtonRef = useRef<HTMLButtonElement>(null)
   const [picked, setPicked] = useState<{ shot: Shot; row: Record<string, unknown> } | null>(null)
   const [minimised, setMinimised] = useState(false)
-  // The shots in the square last clicked, while their list is open.
   const [area, setArea] = useState<{ shots: PlotShot[]; at: { left: number; top: number } } | null>(null)
-  // The shots the sheet can step through, and where it is among them.
   const [nearby, setNearby] = useState<{ shots: PlotShot[]; index: number } | null>(null)
   const phone = useIsPhone()
   const firstQuery = useRef(true)
+  // Only the latest pick may fill the sheet.
+  const pickToken = useRef(0)
 
-  const where = filtersToSql(filters) ?? 'TRUE'
+  const usable = usableFilters(filters, { predictions: hasPredictions })
+  const where = filtersToSql(usable) ?? 'TRUE'
 
   useEffect(() => {
     let cancelled = false
@@ -132,8 +136,6 @@ function App() {
   useEffect(() => {
     if (status !== 'ready') return
     let cancelled = false
-    // A typed search or a run of edits lands as one query. The first one, as
-    // the page opens, does not wait.
     const delay = firstQuery.current ? 0 : 250
     firstQuery.current = false
     const timer = window.setTimeout(() => {
@@ -155,15 +157,32 @@ function App() {
     }
   }, [where, status])
 
+  // The square's list and the nearby stepper hold shots from the old map.
+  useEffect(() => {
+    setArea(null)
+    setNearby(null)
+  }, [where])
+
   const pick = (s: PlotShot) => {
     setArea(null)
+    const token = ++pickToken.current
     shotDetail(s.shot_id)
       .then((detail) => {
-        if (!detail) return
+        if (token !== pickToken.current) return
         setPicked(detail)
-        setMinimised(false)
+        if (detail) setMinimised(false)
       })
-      .catch((err: unknown) => console.error('shot query failed', err))
+      .catch((err: unknown) => {
+        console.error('shot query failed', err)
+        if (token === pickToken.current) setPicked(null)
+      })
+  }
+
+  const pickInArea = (shots: PlotShot[], id: string) => {
+    const index = shots.findIndex((s) => s.shot_id === id)
+    if (index < 0) return
+    setNearby({ shots, index })
+    pick(shots[index]!)
   }
 
   if (status === 'loading') return <Loading stage={stage} />
@@ -207,7 +226,7 @@ function App() {
           <div className="relative flex items-center justify-center gap-3 sm:gap-3.5">
             <FilterButton
               buttonRef={filterButtonRef}
-              count={pillCount(filters)}
+              count={pillCount(usable)}
               expanded={sheetOpen}
               onClick={() => setSheetOpen(true)}
               className="lg:hidden"
@@ -237,10 +256,7 @@ function App() {
                   phone={false}
                   onClose={() => setArea(null)}
                   onHover={setHoverId}
-                  onPick={(i) => {
-                    setNearby({ shots: area.shots, index: i })
-                    pick(area.shots[i]!)
-                  }}
+                  onPick={(id) => pickInArea(area.shots, id)}
                 />
               )}
             </Pitch>
@@ -251,10 +267,7 @@ function App() {
                 phone
                 onClose={() => setArea(null)}
                 onHover={setHoverId}
-                onPick={(i) => {
-                  setNearby({ shots: area.shots, index: i })
-                  pick(area.shots[i]!)
-                }}
+                onPick={(id) => pickInArea(area.shots, id)}
               />
             )}
           </section>
@@ -293,9 +306,7 @@ function App() {
           }
           isFiltered={(field, value) => isOnShotValue(filters, field, value)}
           onFilter={(field, value) => {
-            // Switch the filter on or off without opening the filter panel. A
-            // name or list value is a pill, a yes or no is that answer, and a
-            // number is a narrow band around this shot's value.
+            // A number filters to a narrow band around this shot's value.
             setFilters((cur) => {
               const on = isOnShotValue(cur, field, value)
               const kind = fieldSpec(field).kind
@@ -321,7 +332,7 @@ function isOnShotValue(filters: Filter[], field: FieldKey, value: string): boole
   return f.operator === 'between' && f.value === lo && f.value2 === hi
 }
 
-/** The scoreboard: shots, goals, conversion and mean xG for the filters. */
+/** The scoreboard: shots, goals, conversion and average xG for the filters. */
 function Totals({ summary, overall, filtered }: { summary: Totals; overall: Totals; filtered: boolean }) {
   const ofLine = (n: number) => (filtered ? `of ${n.toLocaleString()}` : 'All shots')
   const convDiff = summary.conversion - overall.conversion
@@ -331,7 +342,7 @@ function Totals({ summary, overall, filtered }: { summary: Totals; overall: Tota
   return (
     <dl
       aria-label="Totals for the current filters"
-      className="num m-0 grid min-w-0 flex-1 grid-cols-4 items-stretch overflow-hidden rounded-xl border-2 border-chalk/55 bg-grass-deep/35 sm:flex sm:flex-none"
+      className="num m-0 grid min-w-0 flex-1 grid-cols-4 items-stretch rounded-xl border-2 border-chalk/55 bg-grass-deep/35 sm:flex sm:flex-none"
     >
       <Stat label="Shots" value={summary.shots.toLocaleString()} sub={ofLine(overall.shots)} />
       <Stat label="Goals" value={summary.goals.toLocaleString()} sub={ofLine(overall.goals)} yellow />
@@ -361,15 +372,18 @@ function Totals({ summary, overall, filtered }: { summary: Totals; overall: Tota
       </div>
       <Stat
         label={
-          <>
-            Mean <span className="hidden sm:inline">StatsBomb </span>xG
-          </>
+          <span className="inline-flex items-center gap-1.5">
+            <span>
+              <span className="sm:hidden">Avg</span><span className="hidden sm:inline">Average StatsBomb</span> xG
+            </span>
+            <XgHelp />
+          </span>
         }
-        value={summary.meanXg != null ? summary.meanXg.toFixed(3) : '—'}
+        value={formatXg(summary.meanXg)}
         sub={
           filtered && xgDiff != null ? (
             <>
-              {signed(xgDiff, 3)}
+              {signed(xgDiff, XG_DIGITS)}
               <span className="hidden sm:inline"> vs all shots</span>
             </>
           ) : (
@@ -416,3 +430,27 @@ function Stat({
 }
 
 export default App
+
+/** A "?" beside Average xG that says what xG is, on hover, focus or tap. */
+function XgHelp() {
+  return (
+    <span className="group relative inline-flex">
+      <button
+        type="button"
+        aria-label="What is xG?"
+        aria-describedby="xg-help"
+        className="grid size-[18px] place-items-center rounded-full border-[1.5px] border-chalk/70 font-display text-[12px] leading-none font-bold text-chalk hover:bg-chalk/15 focus-visible:outline-3 focus-visible:outline-yellow"
+      >
+        ?
+      </button>
+      <span
+        id="xg-help"
+        role="tooltip"
+        className="pointer-events-none invisible absolute top-[calc(100%+8px)] right-0 z-30 w-[min(260px,80vw)] rounded-lg bg-card px-3 py-2.5 text-left font-sans text-[13px] leading-snug font-normal whitespace-normal text-ink opacity-0 shadow-popover transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+      >
+        xG (expected goals) is the chance a shot becomes a goal, from 0 to 1. Average xG is StatsBomb's xG averaged
+        over the shots shown.
+      </span>
+    </span>
+  )
+}

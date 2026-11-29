@@ -2,25 +2,13 @@ import type { FreezeLayer } from '../features'
 import type { Player } from '../types'
 import { HALF_WIDTH, HalfPitchLines } from './Pitch'
 import { ballFlight, type BallEnd } from './ballFlight'
+import { YARD } from '../units'
 import { BallIcon } from './Ball'
 
 /**
- * The freeze frame: where every visible player stood when the ball was
- * struck, on the same goal-at-the-top view as the shot map.
- *
- * The drawing depth follows the shot, at least the 42 yards nearest the goal,
- * so a long-range shot still has its shooter on the picture.
- *
- * Layers draw how some of the features are measured. They are switched from
- * the feature rows in the sheet. With `players` false (a model that does not
- * use the freeze frame) only the shooter and the line to goal are drawn.
- *
- * Where StatsBomb recorded where the shot ended, the ball's path is a
- * straight line on the ground from the shot to that point, with a ball at the
- * end. StatsBomb has no path in between, so the line is straight on purpose.
- *
- * A strip of TOP yards above the goal line holds the goal itself, with solid
- * posts and a net, so it is not clipped off the top of the picture.
+ * The freeze frame on the shot map's goal-at-the-top view, at least the 42
+ * yards nearest goal. The ball's path is drawn straight on purpose: StatsBomb
+ * records only where the shot ended. A TOP-yard strip above the line holds the goal.
  */
 
 type Props = {
@@ -194,7 +182,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
         return (
           <span
             key={i}
-            title={`${role}, ${p.position}, ${p.d.toFixed(1)} yd from the shooter`}
+            title={`${role}, ${p.position}, ${(p.d * YARD).toFixed(1)} m from the shooter`}
             className="absolute z-[2] box-border -translate-x-1/2 -translate-y-1/2 border-2"
             style={{
               left: left(sx(p.y)),

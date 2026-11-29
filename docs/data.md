@@ -2,10 +2,14 @@
 
 `Rscript build.R` reads the modelling pipeline's saved R files in `data/` and
 writes five Parquet tables there. `web/setup.sh` copies them into the site.
-Nothing is downloaded and no feature is recalculated, so the site always
-agrees with the models.
+Nothing is downloaded, and the model features and predictions are copied as
+the pipeline saved them, so the site always agrees with the models. Only a few
+display columns are worked out here: `season_start`, `excluded_reason` and
+`ball_speed`.
 
 ## The tables
+
+Row counts are from the 28 Nov 2026 build and change if the pipeline does.
 
 | File | Rows | What it is |
 |---|---|---|
@@ -21,7 +25,7 @@ agrees with the models.
 visible in the freeze frame, on camera, and every feature present.
 `in_model_set` marks them, and `excluded_reason` says why any other shot is
 left out (women's competition, penalty, set piece, off camera, no keeper in
-frame, missing feature). Shots outside the set keep their location, outcome,
+frame, or other reason). Shots outside the set keep their location, outcome,
 freeze frame and StatsBomb xG, but have no model features or model xG.
 
 The features are copied from `shots_model.rds` under the pipeline's own

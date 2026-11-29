@@ -19,26 +19,14 @@ import { playersInShot, predictionFor, prettyName } from '../queries'
 import type { Player, Shot } from '../types'
 import { FreezeFrame, FreezeFrameKey, frameAspect } from './FreezeFrame'
 import { Icon } from './icons'
-import { ballEndOf, ballFlight, speedKmh, YARD } from './ballFlight'
+import { ballEndOf, ballFlight, speedKmh } from './ballFlight'
+import { XG_DIGITS, YARD } from '../units'
 import { BallStats, GoalMouth } from './GoalMouth'
 import { useIsPhone } from '../useIsPhone'
 
 /**
- * The shot sheet: everything about one shot, sliding in from the right.
- *
- * The head is yellow for a goal and chalk for a miss, with the outcome and
- * StatsBomb's xG. It stays at the top while the body switches between two
- * pages:
- *
- *   Shot    (always, and first) the freeze frame with the ball's path, the
- *           goal from the front with the ball's height and the keeper, and a
- *           table of the shot's details. Detail rows with a filter icon
- *           filter the map by that value.
- *   Models  (only for shots in the modelling set) xG by model and the picked
- *           model's features. M1 is picked first.
- *
- * Minimising slides the sheet away and leaves the "Analyse shot" tab on the
- * right edge to bring it back.
+ * Everything about one shot: a Shot page (freeze frame, goal mouth, details)
+ * and, for modelled shots, a Models page. Minimising leaves a tab to restore it.
  */
 
 type Props = {
@@ -63,8 +51,6 @@ type Nearby = {
   onStep: (delta: 1 | -1) => void
 }
 
-/** Decimal places for every xG value in the sheet. */
-const XG_DIGITS = 4
 
 /** The feature drawings shown when a shot opens. */
 const DEFAULT_LAYERS: Record<FreezeLayer, boolean> = {
@@ -86,15 +72,8 @@ const LAYER_LABELS: [FreezeLayer, string][] = [
   ['keeper', 'Line to the keeper'],
 ]
 
-/** No drawings at all, for a shot with no feature picked. */
-const NO_LAYERS: Record<FreezeLayer, boolean> = {
-  pressure: false,
-  nearest: false,
-  lane: false,
-  shadow: false,
-  support: false,
-  keeper: false,
-}
+/** No drawings at all. */
+const NO_LAYERS = Object.fromEntries(Object.keys(DEFAULT_LAYERS).map((l) => [l, false])) as Record<FreezeLayer, boolean>
 
 export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilter, isFiltered, nearby }: Props) {
   const [chosen, setChosen] = useState<ModelId>('M1')
@@ -203,7 +182,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
         <button
           type="button"
           onClick={onMinimise}
-          aria-label="Minimise the shot panel"
+          aria-label="Minimise shot analysis"
           tabIndex={-1}
           className="slide absolute inset-0 border-0 bg-grass-deep/50 p-0"
           style={{ opacity: minimised ? 0 : 1 }}
@@ -212,7 +191,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
           ref={asideRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Shot details"
+          aria-label="Shot analysis"
           className={`slide relative flex h-full flex-col bg-chalk text-ink ${
             phone
               ? 'w-full overflow-hidden'
@@ -234,9 +213,9 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
           )}
           {phone && (
             <TopBar
-              title="Analyse shot"
+              title="Shot analysis"
               button={
-                <IconButton label="Close the shot panel" onClick={onMinimise}>
+                <IconButton label="Close shot analysis" onClick={onMinimise}>
                   <path d="M6 6l12 12M18 6L6 18" />
                 </IconButton>
               }
@@ -263,9 +242,9 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-1 max-md:hidden">
-                {/* One button: it minimises to the "Analyse shot" tab, as
+                {/* One button: it minimises to the "Shot analysis" tab, as
                     clicking anywhere outside the sheet does. */}
-                <IconButton label="Minimise the shot panel" onClick={onMinimise}>
+                <IconButton label="Minimise shot analysis" onClick={onMinimise}>
                   <path d="M6 6l12 12M18 6L6 18" />
                 </IconButton>
               </div>
@@ -359,7 +338,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
         <button
           type="button"
           onClick={onRestore}
-          aria-label={`Analyse shot: reopen the panel for ${shot.player_name}'s shot`}
+          aria-label={`Shot analysis: reopen for ${shot.player_name}'s shot`}
           className={`tab fixed top-1/2 right-0 z-[55] flex min-h-[230px] w-14 -translate-y-1/2 flex-col items-center justify-center gap-3.5 rounded-l-xl border-0 py-4 text-ink shadow-sheet-right ${
             goal ? '' : 'miss'
           }`}
@@ -369,7 +348,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
             <path d="M15 6l-6 6 6 6" />
           </Icon>
           <span className="rotate-180 font-display text-[24px] font-bold whitespace-nowrap [writing-mode:vertical-rl]">
-            Analyse shot
+            Shot analysis
           </span>
         </button>
       )}
@@ -421,8 +400,8 @@ function ShotDetails({
     ['Shot type', shot.shot_type],
     ['Technique', row.technique],
     ['Under pressure', row.under_pressure],
-    ['Distance to goal (yards)', row.DistToGoal],
-    ['Distance to keeper (yards)', row.DistToKeeper],
+    ['Distance to goal (m)', metres(row.DistToGoal)],
+    ['Distance to keeper (m)', metres(row.DistToKeeper)],
     ['Goalkeeper', shot.goalkeeper_name],
   ]
   const cell = 'flex min-h-11 items-center justify-between gap-3 border-b border-rule px-3.5 py-2'
@@ -437,8 +416,6 @@ function ShotDetails({
         }
       >
         {chips.map((c) => {
-          // Each row switches its filter on the map; the funnel fills in
-          // while it is on. The filter panel stays closed.
           const on = isFiltered(c.field, c.value)
           return (
             <button
@@ -481,8 +458,8 @@ function ShotData({ row, shot }: { row: Record<string, unknown>; shot: Shot }) {
     ['Play pattern', shot.play_pattern],
     ['Under pressure', row.under_pressure],
     ['Counterpress', row.counterpress, 'Shot came from winning the ball back straight after losing it'],
-    ['Distance to goal (yards)', row.DistToGoal],
-    ['Distance to keeper (yards)', row.DistToKeeper],
+    ['Distance to goal (m)', metres(row.DistToGoal)],
+    ['Distance to keeper (m)', metres(row.DistToKeeper)],
     ['Height where it ended (m)', shot.end_z != null ? shot.end_z * YARD : null],
     ['Ball speed (km/h)', speedKmh(shot.ball_speed)],
     ['Goalkeeper', shot.goalkeeper_name],
@@ -504,6 +481,11 @@ function ShotData({ row, shot }: { row: Record<string, unknown>; shot: Shot }) {
   )
 }
 
+/** A distance StatsBomb gives in yards, in metres. */
+function metres(value: unknown): unknown {
+  return typeof value === 'number' ? value * YARD : value
+}
+
 function formatField(value: unknown): string {
   if (value == null || value === '') return MISSING
   if (value === true || value === 'true') return 'Yes'
@@ -512,7 +494,6 @@ function formatField(value: unknown): string {
   return String(value)
 }
 
-/** True only when shots.parquet says the shot is outside the modelling set. */
 function isOutsideModelSet(row: Record<string, unknown>): boolean {
   return row.in_model_set === false || row.in_model_set === 'false'
 }
@@ -609,8 +590,8 @@ function PitchPart({
             <div role="group" aria-label="Freeze frame" className="flex gap-1 rounded-lg bg-rule p-[3px]">
               {(
                 [
-                  [true, 'Players on'],
-                  [false, 'Players off'],
+                  [true, 'Freeze Frame Data'],
+                  [false, 'Only Shot Data'],
                 ] as const
               ).map(([on, label]) => (
                 <button
@@ -697,9 +678,6 @@ function FeaturePanel({
           id={gid}
           used={model.groups.includes(gid)}
           row={row}
-          layers={NO_LAYERS}
-          withFrame={false}
-          onToggleLayer={() => {}}
           filterBy={filterBy}
         />
       ))}
@@ -714,18 +692,12 @@ function FeatureGroup({
   id,
   used,
   row,
-  layers,
-  withFrame,
-  onToggleLayer,
   stickyTop = 58,
   filterBy,
 }: {
   id: GroupId
   used: boolean
   row: Record<string, unknown>
-  layers: Record<FreezeLayer, boolean>
-  withFrame: boolean
-  onToggleLayer: (l: FreezeLayer) => void
   /** Where the group's heading sticks, below any heading above it. */
   stickyTop?: number
   /** Clicking a feature filters the map by this shot's value of it. */
@@ -748,9 +720,7 @@ function FeatureGroup({
           {g.features.map((f) => {
             const value = featureValue(f, row)
             const has = value !== MISSING
-            const layer = withFrame ? f.layer : undefined
-            const on = !!(layer && layers[layer])
-            const by = !layer && filterBy && has ? featureFilter(f, row) : null
+            const by = filterBy && has ? featureFilter(f, row) : null
             if (by && filterBy) {
               const filtering = filterBy.isFiltered(by.field, by.value)
               return (
@@ -766,7 +736,10 @@ function FeatureGroup({
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span aria-hidden="true" className="size-2 shrink-0" />
-                    <span className="truncate font-mono text-[12px]">{f.name}</span>
+                    <span className="flex min-w-0 flex-col leading-tight">
+                    <span className="truncate text-[13px]">{f.label}</span>
+                    <span className="truncate font-mono text-[12px] text-muted">{f.name}</span>
+                  </span>
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="num text-[13px] font-semibold whitespace-nowrap">{value}</span>
@@ -778,26 +751,16 @@ function FeatureGroup({
               )
             }
             return (
-              <button
-                key={f.name}
-                type="button"
-                disabled={!layer}
-                aria-pressed={layer ? on : undefined}
-                onClick={() => layer && onToggleLayer(layer)}
-                title={layer ? `${f.description} Drawn on the freeze frame: click to switch it.` : f.description}
-                className="my-px flex items-center justify-between gap-2.5 rounded-md border px-2 py-[5px] text-left text-ink"
-                style={{ borderColor: on ? 'var(--color-yellow)' : 'transparent', background: on ? 'var(--color-yellow-soft)' : 'transparent' }}
-              >
+              <div key={f.name} title={f.description} className="my-px flex items-center justify-between gap-2.5 rounded-md border border-transparent px-2 py-[5px] text-ink">
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className="size-2 shrink-0 rounded-full"
-                    style={{ background: layer ? (on ? 'var(--color-yellow)' : 'color-mix(in srgb, var(--color-yellow) 40%, var(--color-card))') : 'transparent' }}
-                  />
-                  <span className="truncate font-mono text-[12px]">{f.name}</span>
+                  <span aria-hidden="true" className="size-2 shrink-0" />
+                  <span className="flex min-w-0 flex-col leading-tight">
+                    <span className="truncate text-[13px]">{f.label}</span>
+                    <span className="truncate font-mono text-[12px] text-muted">{f.name}</span>
+                  </span>
                 </span>
                 <span className={`num text-[13px] font-semibold whitespace-nowrap ${has ? '' : 'text-faint'}`}>{value}</span>
-              </button>
+              </div>
             )
           })}
         </div>
@@ -991,7 +954,6 @@ function XgRow({
     chevron ? 'grid-cols-[minmax(0,1fr)_auto_20px]' : 'grid-cols-[minmax(0,1fr)_auto]'
   } min-h-14 items-center gap-x-2.5 gap-y-1.5 rounded-lg border-2 px-2.5 py-2 text-left text-ink`
   if (!onClick) {
-    // The benchmark is shown for comparison only and cannot be picked.
     return (
       <div className={cls} style={{ background: 'var(--color-chalk)', borderColor: 'var(--color-rule)' }}>
         {body}
@@ -1022,10 +984,7 @@ function TopBar({ title, button }: { title: string; button: React.ReactNode }) {
   )
 }
 
-/**
- * On a phone: one model's page, pushed over the shot. Its features group by
- * group with this shot's values, or the shot's StatsBomb data.
- */
+/** Phone only: one model's page, pushed over the shot. */
 function PushedModel({
   shot,
   row,
@@ -1048,7 +1007,6 @@ function PushedModel({
   const backRef = useRef<HTMLButtonElement>(null)
   useEffect(() => backRef.current?.focus(), [])
   const xg = modelXg(model.id, prediction)
-  const noLayers = NO_LAYERS
 
   return (
     <div className="sheet absolute inset-0 z-[5] flex flex-col bg-chalk">
@@ -1110,9 +1068,6 @@ function PushedModel({
                   id={gid}
                   used={model.groups.includes(gid)}
                   row={row}
-                  layers={noLayers}
-                  withFrame={false}
-                  onToggleLayer={() => {}}
                   stickyTop={0}
                   filterBy={filterBy}
                 />
