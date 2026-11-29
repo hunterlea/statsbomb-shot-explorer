@@ -174,9 +174,9 @@ function App() {
   const ownHalf = shots.filter((s) => s.x < 60).length
   const notes = [
     ...(truncated
-      ? [`Showing a mixed sample of ${shots.length.toLocaleString()} of ${summary.shots.toLocaleString()} shots. Add a filter to see them all.`]
+      ? [`Showing a sample of ${shots.length.toLocaleString()} of ${summary.shots.toLocaleString()} shots. Add a filter to see every shot.`]
       : []),
-    ...(ownHalf > 0 ? [`${ownHalf.toLocaleString()} ${ownHalf === 1 ? 'shot' : 'shots'} from their own half not shown.`] : []),
+    ...(ownHalf > 0 ? [`${ownHalf.toLocaleString()} ${ownHalf === 1 ? 'shot' : 'shots'} from the shooter's own half aren't shown.`] : []),
   ]
   const closeSheet = () => {
     setSheetOpen(false)
@@ -197,7 +197,7 @@ function App() {
       {/* Desktop: the filters beside the pitch, as tall as the totals and the
           pitch together. Below that, a button opens them as a sheet. */}
       <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-[clamp(16px,3vw,40px)] pt-5 pb-8 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
-        <h1 className="sr-only">Where shots are taken</h1>
+        <h1 className="sr-only">xG Shot Explorer</h1>
         <div className="relative max-lg:hidden">
           <DockedFilters {...panel} className="absolute inset-0" />
         </div>
@@ -336,7 +336,7 @@ function Totals({ summary, overall, filtered }: { summary: Totals; overall: Tota
       <Stat label="Shots" value={summary.shots.toLocaleString()} sub={ofLine(overall.shots)} />
       <Stat label="Goals" value={summary.goals.toLocaleString()} sub={ofLine(overall.goals)} yellow />
       <div className="flex min-w-0 flex-col justify-center border-r-2 border-chalk/25 px-2 py-1.5 sm:gap-1 sm:px-[18px] sm:py-2">
-        <dt className="text-[12px] whitespace-nowrap text-chalk/85 sm:text-[14px]">Converted</dt>
+        <dt className="text-[12px] whitespace-nowrap text-chalk/85 sm:text-[14px]">Conversion</dt>
         <dd className="m-0 flex items-center gap-2">
           <span className="font-display text-[20px] leading-[1.05] font-bold sm:text-[30px]">{summary.conversion.toFixed(1)}%</span>
           <span aria-hidden="true" className="relative hidden h-2 w-14 overflow-hidden rounded-full bg-chalk/25 sm:block">
@@ -352,7 +352,7 @@ function Totals({ summary, overall, filtered }: { summary: Totals; overall: Tota
         <span className={`text-[12px] whitespace-nowrap sm:text-[14px] ${filtered ? 'font-semibold text-yellow' : 'text-chalk/85'}`}>
           {filtered ? (
             <>
-              {signed(convDiff, 1)} pts<span className="hidden sm:inline"> vs all shots</span>
+              {signed(convDiff, 1)} <abbr title="percentage points" className="no-underline">pp</abbr><span className="hidden sm:inline"> vs all shots</span>
             </>
           ) : (
             'All shots'
@@ -365,7 +365,7 @@ function Totals({ summary, overall, filtered }: { summary: Totals; overall: Tota
             Mean <span className="hidden sm:inline">StatsBomb </span>xG
           </>
         }
-        value={summary.meanXg != null ? summary.meanXg.toFixed(3) : 'n/a'}
+        value={summary.meanXg != null ? summary.meanXg.toFixed(3) : '—'}
         sub={
           filtered && xgDiff != null ? (
             <>

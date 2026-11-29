@@ -86,7 +86,7 @@ export function BallStats({ flight }: { flight: Flight | null }) {
   const items: [string, string, string?][] = [
     [
       'Ball speed',
-      flight?.speedKmh != null ? `${flight.speedKmh} km/h` : 'Not known',
+      flight?.speedKmh != null ? `${flight.speedKmh} km/h` : 'Not recorded',
       'Average from the shot to where it ended',
     ],
     [

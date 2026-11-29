@@ -106,7 +106,7 @@ export function FilterPanel({ filters, onChange, options, ranges, onAddFilter, s
 
         {others.length > 0 && (
           <div className="flex flex-col gap-2 border-t border-chalk/20 pt-2.5 pr-0.5 pb-3 pl-3">
-            <h3 className="m-0 text-[13px] font-semibold text-chalk/85">More filters</h3>
+            <h3 className="m-0 text-[13px] font-semibold text-chalk/85">Other filters</h3>
             {others.map((f) => (
               <FilterRow
                 key={f.id}
@@ -131,7 +131,7 @@ export function FilterPanel({ filters, onChange, options, ranges, onAddFilter, s
           className="grass-btn h-11 w-full justify-center border-dashed border-chalk/60 bg-transparent font-semibold"
         >
           <PlusIcon />
-          More filters
+          Add filters
           {others.length > 0 && <span className="badge ml-1">{others.length}</span>}
         </button>
       </div>
@@ -348,17 +348,17 @@ export function AddFilterSheet({
   const added = filters.filter((f) => !OWN_SECTION.includes(f.field)).length
 
   return (
-    <Drawer open={open} onClose={onClose} label="Close" titleId="add-filter-title" width="min(440px,100vw)" z={70}>
+    <Drawer open={open} onClose={onClose} label="Close add filters" titleId="add-filter-title" width="min(440px,100vw)" z={70}>
       <div className="flex min-h-[52px] flex-none items-center gap-2 py-1.5 pr-1.5 pl-4">
         <h2 id="add-filter-title" className="m-0 font-display text-[24px] font-bold">
           Add filters
         </h2>
-        <CloseButton label="Close" onClick={onClose} />
+        <CloseButton label="Close add filters" onClick={onClose} />
       </div>
       <div className="flex-none px-4 pb-3">
         <label className="flex h-10 items-center gap-2 rounded-lg border border-chalk/35 bg-chalk/10 px-3 focus-within:border-2 focus-within:border-yellow focus-within:px-[11px]">
           <SearchIcon />
-          <span className="sr-only">Find a field or feature</span>
+          <span className="sr-only">Search filters</span>
           <input
             ref={inputRef}
             type="search"
@@ -370,7 +370,7 @@ export function AddFilterSheet({
                 setQ('')
               }
             }}
-            placeholder="Find a field or feature"
+            placeholder="Search filters"
             className="on-grass min-w-0 flex-1 border-0 bg-transparent text-[14px] text-chalk outline-none"
           />
         </label>
@@ -485,10 +485,10 @@ function GenderControl({ filters, onChange }: { filters: Filter[]; onChange: (ne
   const picked = f?.operator === 'anyOf' ? splitList(f.value) : []
   const current = picked.length === 1 ? picked[0] : 'all'
   return (
-    <div role="group" aria-label="Men or women" className={segmentGroup}>
+    <div role="group" aria-label="Men's or women's" className={segmentGroup}>
       {(
         [
-          ['all', 'Both'],
+          ['all', 'All'],
           ['male', "Men's"],
           ['female', "Women's"],
         ] as const
@@ -518,7 +518,7 @@ function Pills({ field, filters, onChange }: { field: FieldKey; filters: Filter[
     <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
       {values.map((v) => (
         <li key={v} className="max-w-full">
-          <Pill label={`${not ? 'Not ' : ''}${shownValue(field, v)}`} onRemove={() => onChange(removeValue(filters, field, v))} />
+          <Pill label={`${not ? 'Except ' : ''}${shownValue(field, v)}`} onRemove={() => onChange(removeValue(filters, field, v))} />
         </li>
       ))}
     </ul>
@@ -688,17 +688,17 @@ function Checklist({
         <button
           type="button"
           className={action}
-          title="Swap ticked and unticked, such as every outcome but Goal"
+          title="Swap ticked and unticked, e.g. every outcome except Goal"
           onClick={() => emit([...ticked.filter((v) => !shownSet.has(v)), ...shown.filter((v) => !on.has(v))])}
         >
-          Invert
+          Swap
         </button>
         <span className="num ml-auto pr-1 text-[12px] text-muted">
           {ticked.length.toLocaleString()} of {all.length.toLocaleString()}
         </span>
       </div>
       <div className="thin-scroll flex max-h-[260px] flex-col gap-px overflow-y-auto">
-        {shown.length === 0 && <span className="px-2 py-1 text-[13px] text-muted">{all.length ? 'Nothing matches.' : 'No values found.'}</span>}
+        {shown.length === 0 && <span className="px-2 py-1 text-[13px] text-muted">{all.length ? 'No matches' : 'No options'}</span>}
         {shown.map((o) => {
           const is = on.has(o)
           return (
@@ -833,12 +833,12 @@ function opMenu(words?: readonly [string, string]): { op: Op; symbol: string; la
   return [
     { op: 'between', symbol: '↔', label: 'Is between' },
     { op: 'notBetween', symbol: '↮', label: 'Is not between' },
-    { op: '<', symbol: '<', label: time ? 'Is before' : 'Is lower' },
-    { op: '<=', symbol: '≤', label: time ? 'Is before or at' : 'Is lower or equal' },
-    { op: '>', symbol: '>', label: time ? 'Is after' : 'Is greater' },
-    { op: '>=', symbol: '≥', label: time ? 'Is after or at' : 'Is greater or equal' },
-    { op: '=', symbol: '=', label: 'Is equal' },
-    { op: '!=', symbol: '≠', label: 'Is not equal' },
+    { op: '<', symbol: '<', label: time ? 'Is before' : 'Is below' },
+    { op: '<=', symbol: '≤', label: time ? 'Is before or at' : 'Is at most' },
+    { op: '>', symbol: '>', label: time ? 'Is after' : 'Is above' },
+    { op: '>=', symbol: '≥', label: time ? 'Is after or at' : 'Is at least' },
+    { op: '=', symbol: '=', label: 'Is exactly' },
+    { op: '!=', symbol: '≠', label: 'Is not' },
   ]
 }
 
@@ -1038,7 +1038,7 @@ function ShotSetControl({ filters, onChange }: { filters: Filter[]; onChange: (n
         <div role="group" aria-label="Training or test shots" className={segmentGroup}>
           {(
             [
-              [undefined, 'Both'],
+              [undefined, 'All'],
               ['train', 'Training'],
               ['test', 'Test'],
             ] as const

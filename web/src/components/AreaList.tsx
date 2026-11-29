@@ -87,7 +87,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onHover?.(null)
         }}
         className={`m-0 flex list-none flex-col overflow-y-auto px-1.5 pb-1.5 ${phone ? 'max-h-[45dvh]' : 'max-h-[300px]'}`}>
-        {rows === null && <li className="px-2 py-3 text-[14px] text-muted">Loading...</li>}
+        {rows === null && <li className="px-2 py-3 text-[14px] text-muted">Loading…</li>}
         {rows?.map((r, i) => (
           <li key={r.shot_id}>
             <button
@@ -126,7 +126,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
           onClick={() => onPick(0)}
           className="btn-primary btn-green w-full"
         >
-          Analyse all {shots.length.toLocaleString()}, one by one
+          Step through all {shots.length.toLocaleString()}
         </button>
       </div>
     </>
