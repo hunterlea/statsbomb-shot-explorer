@@ -72,6 +72,15 @@ const bundle: duckdb.DuckDBBundle = {
   pthreadWorker: `${WASM}/duckdb-browser-eh.worker.js`,
 }
 
+/** How far the first load has got, for the loading screen. */
+export type LoadStage = 'engine' | 'data'
+let onStage: ((stage: LoadStage) => void) | null = null
+
+/** Hear about each stage of the first load. */
+export function onLoadStage(fn: ((stage: LoadStage) => void) | null): void {
+  onStage = fn
+}
+
 export async function openDb(): Promise<AsyncDuckDBConnection> {
   if (conn) return conn
   if (opening) return opening
@@ -85,6 +94,7 @@ async function start(): Promise<AsyncDuckDBConnection> {
     // built above, so fail loudly rather than pass null into Worker.
     const mainWorker = bundle.mainWorker
     if (!mainWorker) throw new Error('DuckDB worker URL is missing')
+    onStage?.('engine')
     const worker = new Worker(mainWorker)
     const logger = new duckdb.VoidLogger()
 
@@ -93,6 +103,7 @@ async function start(): Promise<AsyncDuckDBConnection> {
     await db.open({ query: { castBigIntToDouble: true } })
 
     conn = await db.connect()
+    onStage?.('data')
 
     // Register each file so DuckDB knows where to fetch it.
     //

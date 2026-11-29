@@ -32,7 +32,16 @@ const AREA = 44
 const MAX_NEARBY = 200
 
 /** The chalk lines of the attacking half, in screen yards. */
-export function HalfPitchLines({ depth = HALF_DEPTH, halfway = true }: { depth?: number; halfway?: boolean }) {
+export function HalfPitchLines({
+  depth = HALF_DEPTH,
+  halfway = true,
+  goal = true,
+}: {
+  depth?: number
+  halfway?: boolean
+  /** Draw the outline of the goal. The shot sheet draws its own. */
+  goal?: boolean
+}) {
   return (
     <g
       fill="none"
@@ -56,7 +65,7 @@ export function HalfPitchLines({ depth = HALF_DEPTH, halfway = true }: { depth?:
       <rect x={30} y={0} width={20} height={6} vectorEffect="non-scaling-stroke" />
       <path d="M32 18 A10 10 0 0 0 48 18" vectorEffect="non-scaling-stroke" />
       {/* The goal, just behind the line. */}
-      <rect x={36} y={-1.6} width={8} height={1.6} vectorEffect="non-scaling-stroke" />
+      {goal && <rect x={36} y={-1.6} width={8} height={1.6} vectorEffect="non-scaling-stroke" />}
       <circle cx={40} cy={12} r={0.45} fill="var(--color-chalk)" stroke="none" />
     </g>
   )
@@ -67,6 +76,8 @@ type Props = {
   selectedId: string | null
   /** Whether the selected shot went in, for the marker's colour. */
   selectedGoal: boolean
+  /** A shot to point out, such as the one under the pointer in the list. */
+  hoverId?: string | null
   /** One shot was clicked. `nearby` is it and the shots around it, nearest first. */
   onPick: (shot: PlotShot, nearby: PlotShot[]) => void
   /** Several shots were under the click, nearest first; where, in % of the pitch. */
@@ -75,20 +86,19 @@ type Props = {
   area: { left: number; top: number } | null
   /** Drawn over the pitch, such as the list of shots in the square. */
   children?: React.ReactNode
-  /** A line for the caption, such as when only a sample is plotted. */
-  note?: string | null
+  /** Under the pitch, as wide as it. */
+  below?: React.ReactNode
 }
 
-export function Pitch({ shots, selectedId, selectedGoal, onPick, onArea, area, children, note }: Props) {
+export function Pitch({ shots, selectedId, selectedGoal, hoverId = null, onPick, onArea, area, children, below }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
   // Only the attacking half is drawn. Misses first, so goals sit on top.
-  const { drawn, ownHalf } = useMemo(() => {
+  const drawn = useMemo(() => {
     const inHalf = shots.filter((s) => s.x >= 120 - HALF_DEPTH)
-    const sorted = [...inHalf].sort((a, b) => a.goal - b.goal)
-    return { drawn: sorted, ownHalf: shots.length - inHalf.length }
+    return [...inHalf].sort((a, b) => a.goal - b.goal)
   }, [shots])
 
   useEffect(() => {
@@ -160,15 +170,16 @@ export function Pitch({ shots, selectedId, selectedGoal, onPick, onArea, area, c
   }
 
   const selected = selectedId ? drawn.find((s) => s.shot_id === selectedId) : undefined
+  const hovered = hoverId ? drawn.find((s) => s.shot_id === hoverId) : undefined
 
   return (
     <div
       className="mx-auto flex w-full flex-col gap-3"
-      // As wide as the page allows (up to 1200px), but short enough that the
-      // header, totals, pitch and the top of the footer all fit on the first
-      // screen: 350px is everything but the pitch, plus about 60px of footer.
-      // It never shrinks below 480px wide.
-      style={{ maxWidth: `min(1200px, max(480px, calc((100dvh - 350px) * ${HALF_WIDTH / HALF_DEPTH})))` }}
+      // As wide as the column allows (up to 1200px), but short enough that the
+      // header, totals, pitch and the white space at the top of the footer
+      // all fit on the first screen: --pitch-reserve (index.css) is all but the
+      // pitch. It never shrinks below 480px wide.
+      style={{ maxWidth: `min(1200px, max(480px, calc((100dvh - var(--pitch-reserve)) * ${HALF_WIDTH / HALF_DEPTH})))` }}
     >
       <div
         ref={boxRef}
@@ -201,6 +212,18 @@ export function Pitch({ shots, selectedId, selectedGoal, onPick, onArea, area, c
           />
         )}
         {children}
+        {hovered && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute z-[3] size-[30px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-yellow shadow-[0_0_0_3px_rgba(6,20,11,0.55),0_0_14px_4px_rgba(255,210,63,0.55)]"
+            style={{
+              left: `${(hovered.y / HALF_WIDTH) * 100}%`,
+              top: `${((120 - hovered.x) / HALF_DEPTH) * 100}%`,
+            }}
+          >
+            <span className={`absolute inset-[6px] rounded-full ${hovered.goal ? 'bg-yellow' : 'bg-chalk'}`} />
+          </span>
+        )}
         {selected && (
           <span
             aria-hidden="true"
@@ -214,24 +237,47 @@ export function Pitch({ shots, selectedId, selectedGoal, onPick, onArea, area, c
           />
         )}
       </div>
+      {below}
+    </div>
+  )
+}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[16px] text-chalk">
-        <span className="text-[15px] text-chalk/90">
-          {note && <span className="block">{note}</span>}
-          Attacking upwards. Click a dot or a busy spot.
-          {ownHalf > 0 && ` ${ownHalf.toLocaleString()} shots from the team's own half are not shown.`}
-        </span>
-        <span className="flex shrink-0 gap-4">
-          <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="size-3.5 rounded-full bg-yellow" />
-            Goal
+/**
+ * The key, off the pitch so it never covers a dot, with a question mark
+ * that holds the notes about what is drawn.
+ */
+export function PitchKey({ notes, className = '' }: { notes: string[]; className?: string }) {
+  return (
+    <div className={`flex items-center gap-4 text-[14px] text-chalk sm:text-[15px] ${className}`}>
+      <span className="inline-flex items-center gap-2">
+        <span aria-hidden="true" className="size-3.5 rounded-full bg-yellow" />
+        Goal
+      </span>
+      <span className="inline-flex items-center gap-2">
+        <span aria-hidden="true" className="size-3.5 rounded-full bg-chalk/60" />
+        No goal
+      </span>
+      {notes.length > 0 && (
+        <span className="group relative inline-flex">
+          <button
+            type="button"
+            aria-label="About this map"
+            aria-describedby="pitch-notes"
+            className="grid size-7 place-items-center rounded-full border-2 border-chalk/70 font-display text-[15px] leading-none font-bold text-chalk hover:bg-chalk/15 focus-visible:outline-3 focus-visible:outline-yellow"
+          >
+            ?
+          </button>
+          <span
+            id="pitch-notes"
+            role="tooltip"
+            className="pointer-events-none invisible absolute top-[calc(100%+8px)] right-0 z-30 flex w-[min(300px,80vw)] flex-col gap-1.5 rounded-lg bg-white px-3 py-2.5 text-left text-[13px] leading-snug text-ink opacity-0 shadow-[0_10px_30px_rgba(6,20,11,0.4)] transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+          >
+            {notes.map((n) => (
+              <span key={n}>{n}</span>
+            ))}
           </span>
-          <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="size-3.5 rounded-full bg-chalk/60" />
-            No goal
-          </span>
         </span>
-      </div>
+      )}
     </div>
   )
 }

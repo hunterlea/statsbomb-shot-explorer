@@ -146,6 +146,39 @@
     animation: slide-in 0.22s ease-out;
   }
 
+  /* Panels that scroll inside the sheet: a slim bar that only darkens on
+     hover. */
+  .thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(18, 58, 36, 0.22) transparent;
+  }
+
+  .thin-scroll:hover {
+    scrollbar-color: rgba(18, 58, 36, 0.45) transparent;
+  }
+
+  .thin-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .thin-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(18, 58, 36, 0.22);
+  }
+
+  .thin-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /* Scrolls, with no bar: the phone sheet. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   .slide {
     transition:
       transform 0.25s ease,
@@ -195,5 +228,56 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/* The loading screen: a ball rolls up the pitch into the goal, again and again. */
+@keyframes loading-ball {
+  0% {
+    transform: translate(20px, 44px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    transform: translate(41px, -1px);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(41px, -1px);
+    opacity: 0;
+  }
+}
+.loading-ball {
+  animation: loading-ball 1.8s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+}
+@keyframes loading-dot {
+  50% {
+    opacity: 0.3;
+  }
+}
+.loading-dot {
+  animation: loading-dot 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-ball,
+  .loading-dot {
+    animation: none;
+  }
+  .loading-ball {
+    transform: translate(40px, 12px);
+  }
+}
+
+/* Everything on the first screen but the main pitch: header, totals, the
+   gaps, and the white space at the top of the footer. Narrower desktops
+   also fit the key under the pitch. */
+:root {
+  --pitch-reserve: 336px;
+}
+@media (min-width: 1400px) {
+  :root {
+    --pitch-reserve: 300px;
   }
 }

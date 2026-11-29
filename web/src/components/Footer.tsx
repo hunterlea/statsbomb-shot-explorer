@@ -27,14 +27,21 @@ const RESEARCH: FooterLink[] = [
 ]
 
 const CODE: FooterLink[] = [
+  // The project's name as the title, and whose account it is under it.
   {
     icon: <GitHubIcon />,
-    text: "Alan's GitHub",
-    sub: 'Honours-Project-xG',
+    text: 'Honours-Project-xG',
+    sub: 'alangrayhunter',
     href: 'https://github.com/alangrayhunter/Honours-Project-xG',
     external: true,
   },
-  { icon: <GitHubIcon />, text: "Leanne's GitHub", sub: 'hunterlea', href: 'https://github.com/hunterlea', external: true },
+  {
+    icon: <GitHubIcon />,
+    text: 'statsbomb-shot-explorer',
+    sub: 'hunterlea',
+    href: 'https://github.com/hunterlea/statsbomb-shot-explorer',
+    external: true,
+  },
 ]
 
 const CONTACT: FooterLink[] = [
@@ -45,7 +52,7 @@ const CONTACT: FooterLink[] = [
 export function Footer() {
   return (
     <footer className="mt-auto border-t-[3px] border-yellow bg-chalk text-ink">
-      <div className="mx-auto flex max-w-[1280px] flex-col gap-7 px-4 pt-7 pb-6 md:grid md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] md:gap-10 md:px-10 md:pt-10 md:pb-8">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-7 px-4 pt-7 pb-6 md:grid md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] md:gap-10 md:px-10 md:pt-10 md:pb-8">
         <div className="flex min-w-0 flex-col gap-3.5">
           <a
             href="https://github.com/statsbomb/open-data"
@@ -75,7 +82,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-line">
-        <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-x-6 gap-y-2 px-4 py-3.5 text-[13px] text-muted md:flex-row md:items-center md:px-10">
+        <div className="mx-auto flex max-w-[1600px] flex-col items-start justify-between gap-x-6 gap-y-2 px-4 py-3.5 text-[13px] text-muted md:flex-row md:items-center md:px-10">
           <span>
             Created by{' '}
             <a href="https://github.com/hunterlea" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink">

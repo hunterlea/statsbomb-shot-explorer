@@ -13,6 +13,7 @@
  */
 
 import { hasPredictions } from './db/duck'
+import { GROUPS, GROUP_ORDER, type Feature, type GroupId } from './features'
 import { prettyName, sqlText } from './queries'
 
 /** Which operators each kind of field allows. */
@@ -26,12 +27,14 @@ export type Operator =
   | 'between'
   | 'contains'
   | 'anyOf'
+  | 'noneOf'
+  | 'notBetween'
   | 'is'
 
 export type FieldKind = 'number' | 'text' | 'boolean'
 
 /** Which section of the "Add filter" menu a field sits in. */
-export type FieldGroup = 'Match' | 'Shot' | 'xG'
+export type FieldGroup = 'Match' | 'Shot' | 'xG' | GroupId
 
 export type FieldSpec = {
   /** Name shown to the user. */
@@ -48,6 +51,10 @@ export type FieldSpec = {
   operators: Operator[]
   /** Tables that have to be joined for this column. */
   needs?: 'matches'
+  /** Words for under and over, such as Before and After for the minute. */
+  words?: readonly [string, string]
+  /** Show values through this, such as Men's for male. */
+  display?: Record<string, string>
 }
 
 /**
@@ -62,7 +69,7 @@ export const FIELDS = {
     group: 'xG',
     column: 's.statsbomb_xg',
     kind: 'number',
-    operators: ['=', '!=', '<', '<=', '>', '>=', 'between'],
+    operators: ['=', '!=', '<', '<=', '>', '>=', 'between', 'notBetween'],
   },
   outcome: {
     label: 'Outcome',
@@ -70,7 +77,7 @@ export const FIELDS = {
     group: 'Shot',
     column: 's.outcome',
     kind: 'text',
-    operators: ['=', '!=', 'contains', 'anyOf'],
+    operators: ['=', '!=', 'contains', 'anyOf', 'noneOf'],
   },
   bodyPart: {
     label: 'Body part',
@@ -78,7 +85,7 @@ export const FIELDS = {
     group: 'Shot',
     column: 's.body_part',
     kind: 'text',
-    operators: ['=', '!=', 'contains', 'anyOf'],
+    operators: ['=', '!=', 'contains', 'anyOf', 'noneOf'],
   },
   shotType: {
     label: 'Shot type',
@@ -86,7 +93,7 @@ export const FIELDS = {
     group: 'Shot',
     column: 's.shot_type',
     kind: 'text',
-    operators: ['=', '!=', 'contains', 'anyOf'],
+    operators: ['=', '!=', 'contains', 'anyOf', 'noneOf'],
   },
   playPattern: {
     label: 'Play pattern',
@@ -94,7 +101,7 @@ export const FIELDS = {
     group: 'Shot',
     column: 's.play_pattern',
     kind: 'text',
-    operators: ['=', '!=', 'contains', 'anyOf'],
+    operators: ['=', '!=', 'contains', 'anyOf', 'noneOf'],
   },
   team: {
     label: 'Team',
@@ -102,7 +109,7 @@ export const FIELDS = {
     group: 'Match',
     column: 's.team',
     kind: 'text',
-    operators: ['=', '!=', 'contains', 'anyOf'],
+    operators: ['=', '!=', 'contains', 'anyOf', 'noneOf'],
   },
   player: {
     label: 'Player',
@@ -110,7 +117,7 @@ export const FIELDS = {
     group: 'Shot',
     column: 's.player_name',
     kind: 'text',
-    operators: ['=', '!=', 'contains', 'anyOf'],
+    operators: ['=', '!=', 'contains', 'anyOf', 'noneOf'],
   },
   minute: {
     label: 'Minute',
@@ -118,7 +125,8 @@ export const FIELDS = {
     group: 'Shot',
     column: 's.minute',
     kind: 'number',
-    operators: ['=', '!=', '<', '<=', '>', '>=', 'between'],
+    words: ['Before', 'After'],
+    operators: ['=', '!=', '<', '<=', '>', '>=', 'between', 'notBetween'],
   },
   distanceToGoal: {
     label: 'Distance to goal',
@@ -129,7 +137,7 @@ export const FIELDS = {
     // does not depend on the freeze-frame measures in build.R.
     column: 'sqrt(pow(120 - s.x, 2) + pow(40 - s.y, 2))',
     kind: 'number',
-    operators: ['=', '!=', '<', '<=', '>', '>=', 'between'],
+    operators: ['=', '!=', '<', '<=', '>', '>=', 'between', 'notBetween'],
   },
   x: {
     label: 'Distance from own goal',
@@ -140,7 +148,7 @@ export const FIELDS = {
     // goal. 120 - x would be the distance from the goal being attacked.
     column: 's.x',
     kind: 'number',
-    operators: ['=', '!=', '<', '<=', '>', '>=', 'between'],
+    operators: ['=', '!=', '<', '<=', '>', '>=', 'between', 'notBetween'],
   },
   y: {
     label: 'Across the pitch',
@@ -148,7 +156,7 @@ export const FIELDS = {
     unit: 'yd',
     column: 's.y',
     kind: 'number',
-    operators: ['=', '!=', '<', '<=', '>', '>=', 'between'],
+    operators: ['=', '!=', '<', '<=', '>', '>=', 'between', 'notBetween'],
   },
   freezeFrame: {
     label: 'Has freeze frame',
@@ -183,7 +191,7 @@ export const FIELDS = {
     group: 'xG',
     column: 's.excluded_reason',
     kind: 'text',
-    operators: ['=', '!=', 'contains', 'anyOf'],
+    operators: ['=', '!=', 'contains', 'anyOf', 'noneOf'],
   },
   underPressure: {
     label: 'Under pressure',
@@ -199,8 +207,18 @@ export const FIELDS = {
     group: 'Match',
     column: 'm.competition_name',
     kind: 'text',
-    operators: ['=', '!=', 'contains', 'anyOf'],
+    operators: ['=', '!=', 'contains', 'anyOf', 'noneOf'],
     needs: 'matches',
+  },
+  gender: {
+    label: 'Men or women',
+    hint: "Men's or women's competitions",
+    group: 'Match',
+    column: 'm.competition_gender',
+    kind: 'text',
+    operators: ['=', '!=', 'anyOf', 'noneOf'],
+    needs: 'matches',
+    display: { male: "Men's", female: "Women's" },
   },
   season: {
     label: 'Season',
@@ -208,18 +226,113 @@ export const FIELDS = {
     group: 'Match',
     column: 'm.season_name',
     kind: 'text',
-    operators: ['=', '!=', 'contains', 'anyOf'],
+    operators: ['=', '!=', 'contains', 'anyOf', 'noneOf'],
     needs: 'matches',
   },
 } as const satisfies Record<string, FieldSpec>
 
-export type FieldKey = keyof typeof FIELDS
+export type BaseKey = keyof typeof FIELDS
+/** A model feature from features.ts, filtered on its own column. */
+export type FeatureKey = `feat:${string}`
+export type FieldKey = BaseKey | FeatureKey
 
-/** The keys a URL is allowed to name. Anything else is ignored. */
-const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[]
+/* --- Model features as filters ------------------------------------------- */
+
+/*
+ * Every one of the 54 model features can be filtered. Most are read from
+ * their own column on shots.parquet, which only modelled shots have. A few
+ * are the same thing as a field above (the minute, the body part), so they
+ * use that field, which works for every shot.
+ */
+
+const SAME_AS: Record<string, BaseKey> = {
+  DistToGoal: 'distanceToGoal',
+  'shot.body_part.name': 'bodyPart',
+  'play_pattern.name': 'playPattern',
+  under_pressure: 'underPressure',
+  minute: 'minute',
+  'location.x': 'x',
+  'location.y': 'y',
+}
+
+const TEXT_FEATURES = new Set(['assist_type', 'player_position', 'kp_height', 'shot.technique.name'])
+const FLAG_FEATURES = new Set([
+  'gk_in_triangle',
+  'shot.first_time',
+  'shot.aerial_won',
+  'shot.one_on_one',
+  'shot.open_goal',
+  'is_home',
+  'weak_foot',
+  'shot.follows_dribble',
+  'is_rebound',
+  'd1_goalside',
+])
+
+/** Column names are checked against this list, never taken from a URL. */
+const FEATURE_SPECS: Record<string, FieldSpec> = {}
+for (const gid of GROUP_ORDER) {
+  for (const f of GROUPS[gid].features) {
+    if (SAME_AS[f.name]) continue
+    const kind: FieldKind = TEXT_FEATURES.has(f.name) ? 'text' : FLAG_FEATURES.has(f.name) ? 'boolean' : 'number'
+    FEATURE_SPECS[`feat:${f.name}`] = {
+      label: f.name,
+      hint: f.description,
+      group: gid,
+      unit: f.unit === '°' ? '°' : f.unit,
+      column: `s."${(f.column ?? f.name).replace(/"/g, '')}"`,
+      kind,
+      operators:
+        kind === 'text'
+          ? ['=', '!=', 'anyOf', 'noneOf']
+          : kind === 'boolean'
+            ? ['is']
+            : ['=', '!=', '<', '<=', '>', '>=', 'between', 'notBetween'],
+      display: f.name === 'player_position' ? { att: 'Attacker', mid: 'Midfielder', def: 'Defender' } : undefined,
+    }
+  }
+}
+
+/** The field a model feature filters on. */
+export function featureField(f: Feature): FieldKey {
+  return SAME_AS[f.name] ?? `feat:${f.name}`
+}
+
+/** The column a field reads, without its table, for checking it exists. */
+export function featureColumn(key: FieldKey): string | null {
+  if (!key.startsWith('feat:')) return null
+  const name = key.slice(5)
+  for (const gid of GROUP_ORDER) {
+    const f = GROUPS[gid].features.find((x) => x.name === name)
+    if (f) return f.column ?? f.name
+  }
+  return null
+}
+
+export function isFeatureKey(key: FieldKey): key is FeatureKey {
+  return key.startsWith('feat:')
+}
+
+export function fieldSpec(key: FieldKey): FieldSpec {
+  if (isFeatureKey(key)) return FEATURE_SPECS[key]!
+  return FIELDS[key]
+}
 
 export function isFieldKey(key: string): key is FieldKey {
-  return (FIELD_KEYS as string[]).includes(key)
+  return key in FIELDS || key in FEATURE_SPECS
+}
+
+/** Every feature field, for the "Add filter" sheet and the range query. */
+export const FEATURE_KEYS = Object.keys(FEATURE_SPECS) as FeatureKey[]
+
+/** A value as people read it: Men's for male, the full competition name. */
+export function shownValue(key: FieldKey, value: string): string {
+  return fieldSpec(key).display?.[value] ?? prettyName(value)
+}
+
+/** Fields picked from a list of values, one pill each. */
+export function isListField(key: FieldKey): boolean {
+  return fieldSpec(key).kind === 'text' && key !== 'dataSplit'
 }
 
 export type Filter = {
@@ -245,7 +358,7 @@ function makeId(): string {
  * This is what happens when a value is clicked on screen.
  */
 export function filterFor(field: FieldKey, value: string | number | boolean): Filter {
-  const spec = FIELDS[field]
+  const spec = fieldSpec(field)
   // Numbers default to >= rather than = because clicking a value almost always
   // means "this and worse", never "exactly this". Booleans need their own
   // operator because IS TRUE is not the same as = TRUE for a nullable column.
@@ -294,7 +407,7 @@ export function removeFilter(draft: Filter[], id: string): Filter[] {
  * reaches the query.
  */
 export function filterToSql(filter: Filter): string | null {
-  const spec = FIELDS[filter.field]
+  const spec = fieldSpec(filter.field)
   const value = filter.value.trim()
 
   if (filter.field === 'dataSplit') {
@@ -308,6 +421,9 @@ export function filterToSql(filter: Filter): string | null {
     if (value !== 'true' && value !== 'false') return null
     // StatsBomb leaves flags like under_pressure empty rather than false, so
     // "no" has to include the nulls.
+    // A model feature is empty for shots outside the modelling set, so "no"
+    // there means a recorded no.
+    if (isFeatureKey(filter.field)) return `${spec.column} = ${value === 'true' ? 'TRUE' : 'FALSE'}`
     return `${spec.column} ${value === 'true' ? 'IS TRUE' : 'IS NOT TRUE'}`
   }
 
@@ -325,6 +441,11 @@ export function filterToSql(filter: Filter): string | null {
       if (!parts.length) return null
       return `${spec.column} IN (${parts.map(sqlText).join(', ')})`
     }
+    case 'noneOf': {
+      const parts = splitList(value)
+      if (!parts.length) return null
+      return `${spec.column} NOT IN (${parts.map(sqlText).join(', ')})`
+    }
     case '<':
     case '<=':
     case '>':
@@ -333,6 +454,7 @@ export function filterToSql(filter: Filter): string | null {
       if (Number.isNaN(n)) return null
       return `${spec.column} ${filter.operator} ${n}`
     }
+    case 'notBetween':
     case 'between': {
       // Number('') is 0, so a blank upper bound has to be caught first.
       const hiText = (filter.value2 ?? '').trim()
@@ -340,7 +462,7 @@ export function filterToSql(filter: Filter): string | null {
       const lo = Number(value)
       const hi = Number(hiText)
       if (Number.isNaN(lo) || Number.isNaN(hi)) return null
-      return `${spec.column} BETWEEN ${lo} AND ${hi}`
+      return `${spec.column} ${filter.operator === 'notBetween' ? 'NOT BETWEEN' : 'BETWEEN'} ${Math.min(lo, hi)} AND ${Math.max(lo, hi)}`
     }
     default:
       return null
@@ -385,9 +507,9 @@ export function filtersToSql(filters: Filter[]): string | null {
  * means; the SQL still uses the exact value.
  */
 export function describeFilter(filter: Filter): string {
-  const spec = FIELDS[filter.field]
+  const spec = fieldSpec(filter.field)
   const value =
-    filter.operator === 'between'
+    filter.operator === 'between' || filter.operator === 'notBetween'
       ? `${displayValue(filter.value)} and ${displayValue(filter.value2 ?? '')}`
       : displayValue(filter.value)
   // Trimmed, so an unfinished condition reads "xG >=" rather than trailing off.
@@ -417,7 +539,7 @@ export function filtersToUrl(filters: Filter[]): string {
   const parts: string[] = []
 
   for (const f of filters) {
-    const value = f.operator === 'between' ? `${f.value},${f.value2 ?? ''}` : f.value
+    const value = f.operator === 'between' || f.operator === 'notBetween' ? `${f.value},${f.value2 ?? ''}` : f.value
     parts.push(`f=${encodeURIComponent(`${f.field}:${f.operator}:${value}`)}`)
   }
 
@@ -437,6 +559,8 @@ export function filtersFromUrl(search: string): Filter[] {
   for (const raw of p.getAll('f')) {
     // Split on the first two colons so a value may itself contain colons.
     const parts = raw.split(':')
+    // A model feature's key has a colon of its own: feat:DistSGK.
+    if (parts[0] === 'feat' && parts.length >= 4) parts.splice(0, 2, `feat:${parts[1]}`)
     if (parts.length < 3) continue
 
     // noUncheckedIndexedAccess: a short array destructure may yield undefined.
@@ -444,7 +568,7 @@ export function filtersFromUrl(search: string): Filter[] {
     if (!field || !operator) continue
     if (!isFieldKey(field)) continue
 
-    const spec = FIELDS[field]
+    const spec = fieldSpec(field)
     if (!(spec.operators as readonly string[]).includes(operator)) continue
 
     let value = rest.join(':')
@@ -457,7 +581,7 @@ export function filtersFromUrl(search: string): Filter[] {
     // cut an 'any of' list down to its first two entries.
     let a = value
     let b: string | undefined
-    if (operator === 'between') {
+    if (operator === 'between' || operator === 'notBetween') {
       const comma = value.indexOf(',')
       a = comma >= 0 ? value.slice(0, comma) : value
       b = comma >= 0 ? value.slice(comma + 1) : undefined
@@ -512,7 +636,7 @@ export function setFieldFilter(
 
 /** The value half of a chip, in words: "0 to 18 yd", "Head, Left Foot". */
 export function chipValue(filter: Filter): string {
-  const spec: FieldSpec = FIELDS[filter.field]
+  const spec: FieldSpec = fieldSpec(filter.field)
   const unit = spec.unit ? ` ${spec.unit}` : ''
   const v = displayValue(filter.value)
   switch (filter.operator) {
@@ -520,18 +644,22 @@ export function chipValue(filter: Filter): string {
       return filter.value === 'true' ? 'Yes' : 'No'
     case 'between':
       return `${v} to ${displayValue(filter.value2 ?? '')}${unit}`
+    case 'notBetween':
+      return `not ${v} to ${displayValue(filter.value2 ?? '')}${unit}`
     case '>=':
       return `at least ${v}${unit}`
     case '<=':
       return `at most ${v}${unit}`
     case '>':
-      return `over ${v}${unit}`
+      return `${(spec.words?.[1] ?? 'over').toLowerCase()} ${v}${unit}`
     case '<':
-      return `under ${v}${unit}`
+      return `${(spec.words?.[0] ?? 'under').toLowerCase()} ${v}${unit}`
     case 'contains':
       return `contains "${filter.value}"`
     case 'anyOf':
-      return splitList(filter.value).map(prettyName).join(', ')
+      return splitList(filter.value).map((x) => shownValue(filter.field, x)).join(', ')
+    case 'noneOf':
+      return `not ${splitList(filter.value).map((x) => shownValue(filter.field, x)).join(', ')}`
     case '!=':
       return `not ${v}${unit}`
     default:
@@ -539,15 +667,18 @@ export function chipValue(filter: Filter): string {
   }
 }
 
-/** Fields in the "Add filter" menu, in menu order, grouped. */
-export function menuFields(): { group: FieldGroup; fields: FieldKey[] }[] {
-  const groups: FieldGroup[] = ['Match', 'Shot', 'xG']
-  return groups.map((group) => ({
-    group,
-    fields: (Object.keys(FIELDS) as FieldKey[]).filter(
-      (k) => (FIELDS[k] as FieldSpec).group === group,
-    ),
-  }))
+/**
+ * The "Add filter" sheet: the shot's own fields, then every model feature in
+ * its group. Fields with their own section in the panel are left out.
+ */
+export function pickerGroups(skip: FieldKey[]): { group: FieldGroup; fields: FieldKey[] }[] {
+  const base = (group: FieldGroup) =>
+    (Object.keys(FIELDS) as BaseKey[]).filter((k) => (FIELDS[k] as FieldSpec).group === group && !skip.includes(k))
+  return [
+    { group: 'Shot', fields: base('Shot') },
+    { group: 'xG', fields: base('xG') },
+    ...GROUP_ORDER.map((gid) => ({ group: gid as FieldGroup, fields: GROUPS[gid].features.map(featureField) })),
+  ]
 }
 
 /* --- Lists of values: one pill each --------------------------------------- */
@@ -588,8 +719,13 @@ export function addValue(filters: Filter[], field: FieldKey, value: string): Fil
   return setValues(filters, field, [...valuesOnField(filters, field), value])
 }
 
-/** Remove one value from a field, leaving the rest. */
+/** Remove one value from a field, leaving the rest, whether picked or left out. */
 export function removeValue(filters: Filter[], field: FieldKey, value: string): Filter[] {
+  const f = filterOnField(filters, field)
+  if (f?.operator === 'noneOf') {
+    const rest = splitList(f.value).filter((v) => v !== value)
+    return setFieldFilter(filters, field, rest.length ? { operator: 'noneOf', value: rest.join(LIST_SEP) } : null)
+  }
   return setValues(
     filters,
     field,
@@ -597,10 +733,141 @@ export function removeValue(filters: Filter[], field: FieldKey, value: string): 
   )
 }
 
+/**
+ * Which of a field's values are ticked. No filter, or one with nothing in
+ * it yet, ticks nothing: every value is in until some are picked.
+ */
+export function tickedValues(filters: Filter[], field: FieldKey, all: string[]): string[] {
+  const f = filterOnField(filters, field)
+  if (!f || !f.value.trim()) return []
+  if (f.operator === 'noneOf') {
+    const out = new Set(splitList(f.value))
+    return all.filter((v) => !out.has(v))
+  }
+  if (f.operator === 'anyOf') return splitList(f.value)
+  if (f.operator === '=') return [f.value.trim()]
+  return all
+}
+
+/**
+ * Set which values are ticked. Fewer ticked than not keeps the ticked ones
+ * ("Goal, Saved"); more ticked keeps the ones left out ("not Goal"), so a
+ * link stays short and reads the way it was meant. All ticked, or none, is
+ * no filter; `keepRow` leaves an empty one so its row stays in the panel.
+ */
+export function setTicked(
+  filters: Filter[],
+  field: FieldKey,
+  ticked: string[],
+  all: string[],
+  keepRow: boolean,
+): Filter[] {
+  const on = new Set(ticked)
+  const off = all.filter((v) => !on.has(v))
+  if (!ticked.length || !off.length) return setFieldFilter(filters, field, keepRow ? { operator: 'anyOf', value: '' } : null)
+  if (ticked.length <= off.length) return setFieldFilter(filters, field, { operator: 'anyOf', value: [...on].join(LIST_SEP) })
+  return setFieldFilter(filters, field, { operator: 'noneOf', value: off.join(LIST_SEP) })
+}
+
+/** An empty filter on a field, so it gets a row in the panel to fill in. */
+export function blankFilter(field: FieldKey): Omit<Filter, 'id' | 'field' | 'conjunction'> {
+  const kind = fieldSpec(field).kind
+  if (kind === 'text') return { operator: 'anyOf', value: '' }
+  if (kind === 'boolean') return { operator: 'is', value: '' }
+  return { operator: 'between', value: '', value2: '' }
+}
+
 /** How many pills the filters make, for the badge on the filter button. */
 export function pillCount(filters: Filter[]): number {
   return filters.reduce((n, f) => {
     if (!filterToSql(f)) return n
-    return n + (f.operator === 'anyOf' ? splitList(f.value).length : 1)
+    return n + (f.operator === 'anyOf' || f.operator === 'noneOf' ? splitList(f.value).length : 1)
   }, 0)
+}
+
+/* --- Filtering by one shot's value --------------------------------------- */
+
+/**
+ * A click on a number filters to a narrow band around it, two decimal
+ * places wide, so a value worked out in the browser and the same value
+ * worked out by DuckDB still match.
+ */
+export function clickRange(value: string): [string, string] {
+  const n = Number(value)
+  if (!Number.isFinite(n) || Number.isInteger(n)) return [value, value]
+  return [String(Math.floor(n * 100) / 100), String(Math.ceil(n * 100) / 100)]
+}
+
+/** The field and this shot's value for a model feature, or null when it has none. */
+export function featureFilter(f: Feature, row: Record<string, unknown>): { field: FieldKey; value: string } | null {
+  const field = featureField(f)
+  const x = typeof row.x === 'number' ? row.x : null
+  const y = typeof row.y === 'number' ? row.y : null
+  let raw: unknown
+  switch (field) {
+    case 'bodyPart':
+      raw = row.body_part
+      break
+    case 'playPattern':
+      raw = row.play_pattern
+      break
+    case 'underPressure':
+      raw = row.under_pressure ?? false
+      break
+    case 'minute':
+      raw = row.minute
+      break
+    case 'x':
+      raw = x
+      break
+    case 'y':
+      raw = y
+      break
+    case 'distanceToGoal':
+      raw = x != null && y != null ? Math.hypot(120 - x, 40 - y) : null
+      break
+    default: {
+      const key = f.column ?? f.name
+      raw = row[key]
+      if (raw == null && f.derive && x != null && y != null) raw = f.derive(x, y)
+    }
+  }
+  if (raw == null || raw === '') return null
+  if (typeof raw === 'number' && !Number.isFinite(raw)) return null
+  return { field, value: String(raw) }
+}
+
+/* --- Sensible limits for number boxes ------------------------------------ */
+
+/** Fields whose meaning fixes their range, whatever the data holds. */
+const KNOWN_LIMITS: Partial<Record<FieldKey, { min: number; max: number; step: number }>> = {
+  xG: { min: 0, max: 1, step: 0.01 },
+  'feat:goal_blocked': { min: 0, max: 1, step: 0.01 },
+  x: { min: 0, max: 120, step: 1 },
+  y: { min: 0, max: 80, step: 1 },
+}
+
+/**
+ * The lowest, highest and step for a number box. A field whose meaning fixes
+ * its range (xG, a share, the pitch) uses that. Angles run from 0 to 180 or
+ * 360 degrees in steps of 1. Counts step by 1. Anything else takes its range
+ * from the data, rounded out, with a step to suit its size.
+ */
+export function numberLimits(
+  key: FieldKey,
+  range?: [number, number, boolean?],
+): { min?: number; max?: number; step: number } {
+  const known = KNOWN_LIMITS[key]
+  if (known) return known
+  const spec = fieldSpec(key)
+  const [lo, hi, whole] = range ?? []
+  if (spec.unit === '°') return { min: Math.min(0, lo ?? 0), max: hi != null && hi > 180 ? 360 : 180, step: 1 }
+  if (lo == null || hi == null) return { step: whole ? 1 : 0.1 }
+  if (whole) return { min: lo, max: hi, step: 1 }
+  const span = hi - lo
+  const step = span <= 1 ? 0.01 : span <= 10 ? 0.1 : spec.unit === 'yd' ? 0.5 : 1
+  const down = (v: number) => Math.floor(v / step) * step
+  const up = (v: number) => Math.ceil(v / step) * step
+  const tidy = (v: number) => Number(v.toFixed(2))
+  return { min: tidy(down(lo)), max: tidy(up(hi)), step }
 }

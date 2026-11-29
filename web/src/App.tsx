@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { openDb } from './db/duck'
+import { onLoadStage, openDb } from './db/duck'
+import { LoadError, Loading, Masthead, type Stage } from './components/Loading'
+import { rangesFor, shotColumns, shotDetail, shotsWhere, totals, valuesFor, type PlotShot } from './queries'
+import { Pitch, PitchKey } from './components/Pitch'
 import {
-  competitions,
-  distinctValues,
-  seasons,
-  shotDetail,
-  shotsWhere,
-  totals,
-  type PlotShot,
-} from './queries'
-import { Pitch } from './components/Pitch'
-import { FilterButton, FilterSheet, LIST_FIELDS, type Editing } from './components/FilterSheet'
+  AddFilterSheet,
+  DockedFilters,
+  FilterButton,
+  FilterDrawer,
+  type Options,
+  type Ranges,
+} from './components/FilterSheet'
 import { Footer } from './components/Footer'
 import { AreaList } from './components/AreaList'
 import { useIsPhone } from './useIsPhone'
@@ -20,7 +20,13 @@ import {
   filtersToSql,
   filtersToUrl,
   addValue,
+  clickRange,
+  FEATURE_KEYS,
+  FIELDS,
+  featureColumn,
+  fieldSpec,
   filterOnField,
+  isListField,
   pillCount,
   removeValue,
   setFieldFilter,
@@ -56,13 +62,18 @@ function useUrlFilters() {
 
 function App() {
   const [status, setStatus] = useState<Status>('loading')
-  const [message, setMessage] = useState('Starting DuckDB...')
+  const [message, setMessage] = useState('')
+  const [stage, setStage] = useState<Stage>('engine')
   const { filters, setFilters } = useUrlFilters()
-  const [options, setOptions] = useState<Partial<Record<FieldKey, string[]>>>({})
+  const [options, setOptions] = useState<Options>({})
+  const [ranges, setRanges] = useState<Ranges>({})
+  const [columns, setColumns] = useState<Set<string> | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
+  // The shot under the pointer in the list of shots in a square.
+  const [hoverId, setHoverId] = useState<string | null>(null)
   const [shots, setShots] = useState<PlotShot[]>([])
   const [summary, setSummary] = useState<Totals>(NO_TOTALS)
   const [overall, setOverall] = useState<Totals>(NO_TOTALS)
-  const [editing, setEditing] = useState<Editing>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const filterButtonRef = useRef<HTMLButtonElement>(null)
   const [picked, setPicked] = useState<{ shot: Shot; row: Record<string, unknown> } | null>(null)
@@ -78,28 +89,33 @@ function App() {
 
   useEffect(() => {
     let cancelled = false
+    onLoadStage((s) => {
+      if (!cancelled) setStage(s)
+    })
     openDb()
       .then(async () => {
-        const [comps, seas, body, type, outcome, pattern, excluded, all] = await Promise.all([
-          competitions(),
-          seasons(),
-          distinctValues('body_part'),
-          distinctValues('shot_type'),
-          distinctValues('outcome'),
-          distinctValues('play_pattern'),
-          distinctValues('excluded_reason'),
-          totals('TRUE'),
-        ])
-        if (cancelled) return
-        setOptions({
-          competition: comps.map((c) => c.label),
-          season: seas,
-          bodyPart: body,
-          shotType: type,
-          outcome,
-          playPattern: pattern,
-          excludedReason: excluded,
+        if (!cancelled) setStage('filters')
+        const cols = await shotColumns()
+        // Every field there is a column for: the list fields get their values,
+        // the number fields their lowest and highest.
+        const keys = ([...Object.keys(FIELDS), ...FEATURE_KEYS] as FieldKey[]).filter((k) => {
+          const c = featureColumn(k)
+          return k !== 'dataSplit' && (!c || cols.has(c))
         })
+        const lists: Record<string, string> = {}
+        const numbers: Record<string, string> = {}
+        for (const k of keys) {
+          const spec = fieldSpec(k)
+          if (isListField(k)) lists[k] = spec.column
+          else if (spec.kind === 'number') numbers[k] = spec.column
+        }
+        const [values, rng, all] = await Promise.all([valuesFor(lists), rangesFor(numbers), totals('TRUE')])
+        if (cancelled) return
+        // Newest season first.
+        if (values.season) values.season.reverse()
+        setColumns(cols)
+        setOptions(values as Options)
+        setRanges(rng as Ranges)
         setOverall(all)
         setStatus('ready')
       })
@@ -146,131 +162,109 @@ function App() {
         if (!detail) return
         setPicked(detail)
         setMinimised(false)
-        setEditing(null)
       })
       .catch((err: unknown) => console.error('shot query failed', err))
   }
 
-  if (status === 'loading') {
-    return (
-      <div className="grid min-h-screen place-items-center px-6 text-center">
-        <div>
-          <div className="font-display text-[22px] font-bold">{message}</div>
-          <div className="mt-2 text-[13px] text-chalk/70">First load downloads DuckDB, about 30 MB</div>
-        </div>
-      </div>
-    )
-  }
-
-  if (status === 'error') {
-    return (
-      <div className="grid min-h-screen place-items-center p-8">
-        <div className="max-w-2xl">
-          <h1 className="mb-2 font-display text-[28px] font-bold">Could not start</h1>
-          <pre className="overflow-auto rounded-lg bg-grass-deep p-4 font-mono text-xs leading-relaxed text-chalk">
-            {message}
-          </pre>
-        </div>
-      </div>
-    )
-  }
+  if (status === 'loading') return <Loading stage={stage} />
+  if (status === 'error') return <LoadError message={message} />
 
   const filtered = where !== 'TRUE'
   const truncated = summary.shots > shots.length
-  const openSheet = (next: Editing = null) => {
-    setEditing(next)
-    setSheetOpen(true)
-  }
+  const ownHalf = shots.filter((s) => s.x < 60).length
+  const notes = [
+    ...(truncated
+      ? [`Showing a mixed sample of ${shots.length.toLocaleString()} of ${summary.shots.toLocaleString()} shots. Add a filter to see them all.`]
+      : []),
+    ...(ownHalf > 0 ? [`${ownHalf.toLocaleString()} ${ownHalf === 1 ? 'shot' : 'shots'} from their own half not shown.`] : []),
+  ]
   const closeSheet = () => {
     setSheetOpen(false)
-    setEditing(null)
     filterButtonRef.current?.focus()
+  }
+  const panel = {
+    filters,
+    onChange: setFilters,
+    options,
+    ranges,
+    onAddFilter: () => setAddOpen(true),
   }
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 border-b-[3px] border-yellow bg-chalk text-ink">
-        <div className="mx-auto flex max-w-[1280px] items-center gap-2.5 px-[clamp(16px,3vw,40px)] py-2.5">
-          <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-            <rect x="1" y="1" width="28" height="28" rx="7" fill="#1d6b3c" />
-            <path d="M8 8h14v8a7 7 0 0 1-14 0z" fill="none" stroke="#f6f8f1" strokeWidth="2" />
-            <circle cx="15" cy="16" r="2.6" fill="#ffd23f" />
-          </svg>
-          <span className="font-display text-[22px] font-bold tracking-[0.01em]">StatsBomb Shot Explorer</span>
-        </div>
-      </header>
+<Masthead />
 
-      <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-[clamp(16px,3vw,40px)] pt-5 pb-8">
-        {/* No heading on screen: the pitch speaks for itself. */}
+      {/* Desktop: the filters beside the pitch, as tall as the totals and the
+          pitch together. Below that, a button opens them as a sheet. */}
+      <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-[clamp(16px,3vw,40px)] pt-5 pb-8 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
         <h1 className="sr-only">Where shots are taken</h1>
-        <div className="flex items-center justify-center gap-3 sm:gap-3.5">
-          <FilterButton
-            buttonRef={filterButtonRef}
-            count={pillCount(filters)}
-            expanded={sheetOpen}
-            onClick={() => openSheet()}
-          />
-          <Totals summary={summary} overall={overall} filtered={filtered} />
+        <div className="relative max-lg:hidden">
+          <DockedFilters {...panel} className="absolute inset-0" />
         </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* The key sits to the right of the totals where there is room,
+              and under the pitch where there is not. */}
+          <div className="relative flex items-center justify-center gap-3 sm:gap-3.5">
+            <FilterButton
+              buttonRef={filterButtonRef}
+              count={pillCount(filters)}
+              expanded={sheetOpen}
+              onClick={() => setSheetOpen(true)}
+              className="lg:hidden"
+            />
+            <Totals summary={summary} overall={overall} filtered={filtered} />
+            <PitchKey notes={notes} className="absolute right-0 bottom-0 max-[1399px]:hidden" />
+          </div>
 
-
-        <section aria-label="Shot map">
-          <Pitch
-            shots={shots}
-            selectedId={picked?.shot.shot_id ?? null}
-            selectedGoal={picked?.shot.goal === 1}
-            onPick={(s, around) => {
-              setNearby({ shots: around, index: Math.max(0, around.findIndex((a) => a.shot_id === s.shot_id)) })
-              pick(s)
-            }}
-            onArea={(hits, at) => setArea({ shots: hits, at })}
-            area={area?.at ?? null}
-            note={
-              truncated
-                ? `Showing a mixed sample of ${shots.length.toLocaleString()} of ${summary.shots.toLocaleString()} shots. Add a filter to see them all.`
-                : null
-            }
-          >
-            {area && !phone && (
+          <section aria-label="Shot map">
+            <Pitch
+              shots={shots}
+              selectedId={picked?.shot.shot_id ?? null}
+              selectedGoal={picked?.shot.goal === 1}
+              hoverId={area ? hoverId : null}
+              onPick={(s, around) => {
+                setNearby({ shots: around, index: Math.max(0, around.findIndex((a) => a.shot_id === s.shot_id)) })
+                pick(s)
+              }}
+              onArea={(hits, at) => setArea({ shots: hits, at })}
+              area={area?.at ?? null}
+              below={<PitchKey notes={notes} className="-mt-1 justify-end min-[1400px]:hidden" />}
+            >
+              {area && !phone && (
+                <AreaList
+                  shots={area.shots}
+                  at={area.at}
+                  phone={false}
+                  onClose={() => setArea(null)}
+                  onHover={setHoverId}
+                  onPick={(i) => {
+                    setNearby({ shots: area.shots, index: i })
+                    pick(area.shots[i]!)
+                  }}
+                />
+              )}
+            </Pitch>
+            {area && phone && (
               <AreaList
                 shots={area.shots}
                 at={area.at}
-                phone={false}
+                phone
                 onClose={() => setArea(null)}
+                onHover={setHoverId}
                 onPick={(i) => {
                   setNearby({ shots: area.shots, index: i })
                   pick(area.shots[i]!)
                 }}
               />
             )}
-          </Pitch>
-          {area && phone && (
-            <AreaList
-              shots={area.shots}
-              at={area.at}
-              phone
-              onClose={() => setArea(null)}
-              onPick={(i) => {
-                setNearby({ shots: area.shots, index: i })
-                pick(area.shots[i]!)
-              }}
-            />
-          )}
-        </section>
+          </section>
+        </div>
       </main>
 
       <Footer />
 
-      <FilterSheet
-        open={sheetOpen}
-        onClose={closeSheet}
-        filters={filters}
-        onChange={setFilters}
-        options={options}
-        shotCount={summary.shots}
-        editing={editing}
-        onEditing={setEditing}
-      />
+      <FilterDrawer {...panel} open={sheetOpen} onClose={closeSheet} shotCount={summary.shots} />
+      <AddFilterSheet open={addOpen} onClose={() => setAddOpen(false)} filters={filters} onChange={setFilters} columns={columns} />
 
       {picked && (
         <ShotSheet
@@ -281,7 +275,7 @@ function App() {
           onRestore={() => {
             setMinimised(false)
             setSheetOpen(false)
-            setEditing(null)
+            setAddOpen(false)
           }}
           nearby={
             nearby && nearby.shots.length > 1
@@ -300,12 +294,15 @@ function App() {
           isFiltered={(field, value) => isOnShotValue(filters, field, value)}
           onFilter={(field, value) => {
             // Switch the filter on or off without opening the filter panel. A
-            // name or closed-list value is a pill; the minute is that exact
-            // minute.
+            // name or list value is a pill, a yes or no is that answer, and a
+            // number is a narrow band around this shot's value.
             setFilters((cur) => {
               const on = isOnShotValue(cur, field, value)
-              if (LIST_FIELDS.includes(field)) return on ? removeValue(cur, field, value) : addValue(cur, field, value)
-              return setFieldFilter(cur, field, on ? null : { operator: 'between', value, value2: value })
+              const kind = fieldSpec(field).kind
+              if (isListField(field)) return on ? removeValue(cur, field, value) : addValue(cur, field, value)
+              if (kind === 'boolean') return setFieldFilter(cur, field, on ? null : { operator: 'is', value })
+              const [lo, hi] = clickRange(value)
+              return setFieldFilter(cur, field, on ? null : { operator: 'between', value: lo, value2: hi })
             })
           }}
         />
@@ -316,9 +313,12 @@ function App() {
 
 /** Whether the map is filtered on exactly this value of a shot. */
 function isOnShotValue(filters: Filter[], field: FieldKey, value: string): boolean {
-  if (LIST_FIELDS.includes(field)) return valuesOnField(filters, field).includes(value)
+  if (isListField(field)) return valuesOnField(filters, field).includes(value)
   const f = filterOnField(filters, field)
-  return !!f && f.operator === 'between' && f.value === value && f.value2 === value
+  if (!f) return false
+  if (fieldSpec(field).kind === 'boolean') return f.operator === 'is' && f.value === value
+  const [lo, hi] = clickRange(value)
+  return f.operator === 'between' && f.value === lo && f.value2 === hi
 }
 
 /** The scoreboard: shots, goals, conversion and mean xG for the filters. */
