@@ -25,7 +25,8 @@ type FooterLink = {
 }
 
 const RESEARCH: FooterLink[] = [
-  { icon: <DocIcon />, text: 'Read the thesis', sub: 'Honours project, PDF', href: '#', external: true }, // [THESIS LINK],
+  // Add href and external: true once the [THESIS LINK] is known.
+  { icon: <DocIcon />, text: 'Thesis', sub: 'Honours project, PDF' },
   { icon: <PosterIcon />, text: 'Research poster', sub: 'The findings on one page' },
   { icon: <NewsIcon />, text: 'Article summary', sub: 'A short read on the findings' },
 ]
@@ -59,7 +60,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-[1600px] flex-col gap-7 px-4 pt-7 pb-6 md:grid md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] md:gap-10 md:px-10 md:pt-10 md:pb-8">
         <div className="flex min-w-0 flex-col gap-3.5">
           <a
-            href="https://github.com/statsbomb/open-data"
+            href="https://github.com/hudl/open-data"
             target="_blank"
             rel="noopener noreferrer"
             className="self-start"
@@ -70,14 +71,14 @@ export function Footer() {
           <p className="m-0 max-w-[380px] text-[14px] leading-[1.55] text-ink-soft">
             Shot data from{' '}
             <a
-              href="https://github.com/statsbomb/open-data"
+              href="https://github.com/hudl/open-data"
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-ink"
             >
               StatsBomb Open Data
             </a>
-            , downloaded {DATA_DATE}. StatsBomb xG is StatsBomb's own. M1 to M5 are models from the thesis.
+            , downloaded {DATA_DATE}. StatsBomb xG is StatsBomb's own model. M1 to M5 come from Alan Hunter's honours thesis.
           </p>
           <p className="m-0 max-w-[380px] text-[13px] leading-[1.5] text-muted">
             The data belongs to StatsBomb and is used under their{' '}
@@ -87,14 +88,14 @@ export function Footer() {
               rel="noopener noreferrer"
               className="underline"
             >
-              open data terms
+              Public Data User Agreement
             </a>
             . The analysis here is ours, not StatsBomb's.
           </p>
         </div>
-        <Column title="The research" links={RESEARCH} />
+        <Column title="Research" links={RESEARCH} />
         <Column title="Code" links={CODE} />
-        <Column title="Contact us" links={CONTACT} />
+        <Column title="Contact" links={CONTACT} />
       </div>
 
       <div className="border-t border-line">
@@ -125,7 +126,7 @@ export function Footer() {
             >
               MIT licence
             </a>{' '}
-            · Not affiliated with or endorsed by StatsBomb
+            · Not affiliated with or endorsed by StatsBomb or Hudl
           </span>
         </div>
       </div>

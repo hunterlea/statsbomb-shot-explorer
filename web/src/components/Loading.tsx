@@ -8,7 +8,7 @@ import { CheckIcon } from './icons'
 export type Stage = 'engine' | 'data' | 'filters'
 
 const STEPS: { stage: Stage; label: string }[] = [
-  { stage: 'engine', label: 'Getting ready' },
+  { stage: 'engine', label: 'Starting up' },
   { stage: 'data', label: 'Loading every shot' },
   { stage: 'filters', label: 'Lining up the filters' },
 ]
@@ -67,7 +67,7 @@ export function Loading({ stage }: { stage: Stage }) {
                 )
               })}
             </ol>
-            <p className="m-0 text-[13px] text-chalk/75">The first visit takes a little longer. After that it is quicker.</p>
+            <p className="m-0 text-[13px] text-chalk/75">The first visit takes longer. Later visits are quicker.</p>
           </div>
         </div>
       </main>
@@ -89,7 +89,7 @@ export function LoadError({ message }: { message: string }) {
             onClick={() => window.location.reload()}
             className="btn-primary self-start"
           >
-            Reload
+            Reload page
           </button>
           <details className="text-[13px] text-chalk/85">
             <summary className="cursor-pointer">Details</summary>

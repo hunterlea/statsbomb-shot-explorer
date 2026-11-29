@@ -168,7 +168,7 @@ export const FIELDS = {
   },
   inModelSet: {
     label: 'In modelling set',
-    hint: 'Men\'s open-play shots the xG models were fitted and tested on',
+    hint: "Men's open-play shots the models were trained and tested on",
     group: 'xG',
     column: 's.in_model_set',
     kind: 'boolean',
@@ -180,7 +180,7 @@ export const FIELDS = {
    */
   dataSplit: {
     label: 'Training or test',
-    hint: 'Which side of the modelling split a shot fell on',
+    hint: 'Whether the models learned from this shot or were tested on it',
     column: 's.shot_id',
     kind: 'text',
     operators: ['='],
@@ -211,7 +211,7 @@ export const FIELDS = {
     needs: 'matches',
   },
   gender: {
-    label: 'Men or women',
+    label: "Men's or women's",
     hint: "Men's or women's competitions",
     group: 'Match',
     column: 'm.competition_gender',

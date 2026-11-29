@@ -424,7 +424,6 @@ function ShotDetails({
     ['Distance to goal (yards)', row.DistToGoal],
     ['Distance to keeper (yards)', row.DistToKeeper],
     ['Goalkeeper', shot.goalkeeper_name],
-    ['Ended at (x, y)', shot.end_x != null && shot.end_y != null ? `${shot.end_x.toFixed(1)}, ${shot.end_y.toFixed(1)}` : null],
   ]
   const cell = 'flex min-h-11 items-center justify-between gap-3 border-b border-rule px-3.5 py-2'
   return (
@@ -473,7 +472,7 @@ function ShotDetails({
 
 /** The shot's own StatsBomb fields, as recorded. */
 function ShotData({ row, shot }: { row: Record<string, unknown>; shot: Shot }) {
-  const fields: [string, unknown][] = [
+  const fields: [string, unknown, string?][] = [
     ['Outcome', shot.outcome],
     ['Minute', shot.minute],
     ['Shot type', shot.shot_type],
@@ -481,10 +480,9 @@ function ShotData({ row, shot }: { row: Record<string, unknown>; shot: Shot }) {
     ['Technique', row.technique],
     ['Play pattern', shot.play_pattern],
     ['Under pressure', row.under_pressure],
-    ['Counterpress', row.counterpress],
+    ['Counterpress', row.counterpress, 'Shot came from winning the ball back straight after losing it'],
     ['Distance to goal (yards)', row.DistToGoal],
     ['Distance to keeper (yards)', row.DistToKeeper],
-    ['Ended at (x, y)', shot.end_x != null && shot.end_y != null ? `${shot.end_x.toFixed(1)}, ${shot.end_y.toFixed(1)}` : null],
     ['Height where it ended (m)', shot.end_z != null ? shot.end_z * YARD : null],
     ['Ball speed (km/h)', speedKmh(shot.ball_speed)],
     ['Goalkeeper', shot.goalkeeper_name],
@@ -494,9 +492,11 @@ function ShotData({ row, shot }: { row: Record<string, unknown>; shot: Shot }) {
       aria-label="Shot data"
       className="m-0 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-6 gap-y-0 overflow-hidden rounded-xl border border-line bg-card p-1"
     >
-      {fields.map(([label, value]) => (
+      {fields.map(([label, value, hint]) => (
         <div key={label} className="flex items-baseline justify-between gap-3 border-b border-rule px-3 py-2.5 last:border-b-0">
-          <dt className="text-[13px] text-muted">{label}</dt>
+          <dt className="text-[13px] text-muted" title={hint}>
+            {label}
+          </dt>
           <dd className="m-0 text-right text-[14px] font-semibold">{formatField(value)}</dd>
         </div>
       ))}
@@ -570,7 +570,7 @@ function PitchPart({
   let note: string | null = null
   if (!shot.has_freeze_frame) note = 'This shot has no freeze frame, so only the shooter is shown.'
   else if (loading) note = 'Loading the freeze frame...'
-  else if (!players.length) note = 'The freeze frame came back empty for this shot.'
+  else if (!players.length) note = 'No player positions were recorded for this shot.'
 
   const ball = ballEndOf(shot)
   const flight = ball ? ballFlight(shot.x, shot.y, ball) : null
@@ -609,8 +609,8 @@ function PitchPart({
             <div role="group" aria-label="Freeze frame" className="flex gap-1 rounded-lg bg-rule p-[3px]">
               {(
                 [
-                  [true, 'With freeze frame'],
-                  [false, 'Without'],
+                  [true, 'Players on'],
+                  [false, 'Players off'],
                 ] as const
               ).map(([on, label]) => (
                 <button
@@ -704,7 +704,7 @@ function FeaturePanel({
         />
       ))}
       <span className="px-3.5 pt-2 pb-3.5 text-[12px] leading-normal text-muted">
-        "{MISSING}" means the value isn't in the data yet.
+        "{MISSING}" means there's no value for this shot.
       </span>
     </div>
   )
@@ -857,7 +857,7 @@ function ModelList({
             </>
           ) : (
             <>
-              <strong>Placeholder.</strong> Model xG for M1 to M5 will appear here once the predictions are loaded.
+              Model xG isn't available for this shot.
               Pick a model to see its features.
             </>
           )}
@@ -865,12 +865,12 @@ function ModelList({
       )}
       {anyLoaded && (
         <p className="m-0 text-[12px] leading-snug text-muted">
-          XGBoost values, with the logistic regression beside them.{' '}
+          Main number: XGBoost. Small number: logistic regression.{' '}
           {!train
-            ? 'This is a test shot, so none of the models saw it while fitting.'
+            ? 'This is a test shot, so no model saw it during training.'
             : hasOof
-              ? 'This is a training shot: M5 shows its out-of-fold value, and the others saw this shot while fitting.'
-              : 'This is a training shot, so every model saw it while fitting. Its xG is likely a little optimistic.'}
+              ? 'This is a training shot. M5 shows a value from a model that didn\'t see it; the others did see it.'
+              : 'This is a training shot, so every model saw it during training. Its xG may be a little high.'}
         </p>
       )}
 
@@ -878,7 +878,7 @@ function ModelList({
         <span className="text-[13px] font-semibold text-ink-soft">StatsBomb</span>
         <XgRow
           label="StatsBomb xG"
-          sub="Benchmark, method not published"
+          sub="StatsBomb's own model, for comparison"
           value={shot.statsbomb_xg}
           goal={goal}
           segments={[{ flex: 1, bg: 'repeating-linear-gradient(90deg,var(--color-line-strong) 0 4px,transparent 4px 8px)' }]}
@@ -893,7 +893,7 @@ function ModelList({
             const xg = modelXg(id, prediction)
             const extra = [
               xg.logistic != null ? `logistic ${xg.logistic.toFixed(XG_DIGITS)}` : null,
-              xg.outOfFold ? 'out-of-fold' : xg.inSample ? 'seen in training' : null,
+              xg.outOfFold ? 'not seen in training' : xg.inSample ? 'seen in training' : null,
             ].filter(Boolean)
             return (
               <XgRow
