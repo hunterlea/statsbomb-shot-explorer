@@ -7,15 +7,9 @@
  * The same SQL runs in R. See ask.R in the parent folder for equivalents.
  */
 
-import { query } from './db/duck'
-import {
-  groupCountSchema,
-  matchSchema,
-  playerSchema,
-  shotSchema,
-  parseRow,
-} from './types'
-import type { GroupCount, Match, Player, Shot } from './types'
+import { hasPredictions, query } from './db/duck'
+import { groupCountSchema, playerSchema, shotSchema, parseRow } from './types'
+import type { GroupCount, Player, Shot } from './types'
 
 /**
  * Nicer names for the competitions StatsBomb labels awkwardly.
@@ -93,28 +87,78 @@ export async function totals(where: string): Promise<{
   }
 }
 
-/** Shots matching the filters, for the plot. */
-export async function shotsWhere(where: string, limit = 20000): Promise<Shot[]> {
+/** One dot on the pitch: just enough to draw it and find it again. */
+export type PlotShot = { shot_id: string; x: number; y: number; goal: number }
+
+/**
+ * Shots matching the filters, for the plot.
+ *
+ * Ordered by a hash of the id rather than file order, so when the limit cuts
+ * in, what is plotted is a stable mixed sample instead of the first
+ * competitions in the file.
+ */
+export async function shotsWhere(where: string, limit = 20000): Promise<PlotShot[]> {
   const rows = await query<Record<string, unknown>>(
-    `SELECT s.shot_id, s.match_id, s.period, s.minute, s.team, s.player_name,
-            s.shot_type, s.body_part, s.outcome, s.goal, s.statsbomb_xg,
-            s.x, s.y, s.has_freeze_frame,
-            s.player_name_GK AS goalkeeper_name
+    `SELECT CAST(s.shot_id AS VARCHAR) AS shot_id, s.x, s.y, s.goal
      FROM shots s
      JOIN matches m USING (match_id)
-     WHERE ${where}
+     WHERE (${where}) AND s.x IS NOT NULL AND s.y IS NOT NULL
+     ORDER BY hash(s.shot_id)
      LIMIT ${Number(limit)}`,
   )
-  return rows
-    .map((r) => parseRow(shotSchema, r))
-    .filter((s): s is Shot => s !== undefined)
+  return rows.filter(
+    (r): r is PlotShot =>
+      typeof r.shot_id === 'string' && typeof r.x === 'number' && typeof r.y === 'number',
+  )
+}
+
+/**
+ * Everything known about one shot: the typed core the sheet relies on, plus
+ * the whole row, so every measure column on shots.parquet (and any added by a
+ * later rebuild) is there to look up by name.
+ */
+export async function shotDetail(
+  shotId: string,
+): Promise<{ shot: Shot; row: Record<string, unknown> } | null> {
+  const rows = await query<Record<string, unknown>>(
+    `SELECT s.* REPLACE (CAST(s.shot_id AS VARCHAR) AS shot_id),
+            s.player_name_GK AS goalkeeper_name,
+            m.competition_name, m.season_name
+     FROM shots s
+     JOIN matches m USING (match_id)
+     WHERE CAST(s.shot_id AS VARCHAR) = ${sqlText(shotId)}
+     LIMIT 1`,
+  )
+  const row = rows[0]
+  if (!row) return null
+  const shot = parseRow(shotSchema, row)
+  return shot ? { shot, row } : null
+}
+
+/** This shot's row of predictions.parquet, or null if it has none. */
+export async function predictionFor(shotId: string): Promise<Record<string, unknown> | null> {
+  if (!hasPredictions) return null
+  const rows = await query<Record<string, unknown>>(
+    `SELECT * REPLACE (CAST(shot_id AS VARCHAR) AS shot_id)
+     FROM predictions WHERE CAST(shot_id AS VARCHAR) = ${sqlText(shotId)} LIMIT 1`,
+  )
+  return rows[0] ?? null
+}
+
+/** Every season we have matches for, newest first. */
+export async function seasons(): Promise<string[]> {
+  const rows = await query<{ value: string | null }>(
+    `SELECT DISTINCT season_name AS value FROM matches
+     WHERE season_name IS NOT NULL ORDER BY value DESC`,
+  )
+  return rows.map((r) => r.value).filter((v): v is string => v !== null)
 }
 
 /**
  * Every distinct value of a filterable text column, for the dropdowns.
  *
  * Body part, shot type and outcome are short closed lists, so a dropdown is
- * better than free text: no typos, and he sees what is available.
+ * better than free text: no typos, and the available values are visible.
  */
 export async function distinctValues(
   column: 'body_part' | 'shot_type' | 'outcome' | 'play_pattern',
@@ -127,53 +171,47 @@ export async function distinctValues(
   return rows.map((r) => r.value).filter((v): v is string => v !== null)
 }
 
-/** Every match, for the coverage table. */
-export async function matches(): Promise<Match[]> {
-  const rows = await query<Record<string, unknown>>('SELECT * FROM matches')
-  return rows
-    .map((r) => parseRow(matchSchema, r))
-    .filter((m): m is Match => m !== undefined)
-}
-
 /**
  * The players visible in one shot's freeze frame.
  *
- * This is the query his pipeline cannot easily do. The freeze frames are
- * already one row per player, so counting defenders near the shooter is a
- * filter rather than a loop. 1 metre is about 1.1 units in StatsBomb's
- * 120x80 yard pitch.
+ * The freeze frames are already one row per player, so this is a plain
+ * filter. The shooter is not in the frame; their position is the shot's.
  */
 export async function playersInShot(shotId: string): Promise<Player[]> {
   const rows = await query<Record<string, unknown>>(
-    `SELECT * FROM freeze_frames WHERE shot_id = ${sqlText(shotId)}`,
+    `SELECT * REPLACE (CAST(shot_id AS VARCHAR) AS shot_id)
+     FROM freeze_frames WHERE CAST(shot_id AS VARCHAR) = ${sqlText(shotId)}`,
   )
   return rows
     .map((r) => parseRow(playerSchema, r))
     .filter((p): p is Player => p !== undefined)
 }
 
+export type Suggestion = { kind: 'Player' | 'Team' | 'Competition'; value: string; shots: number }
+
 /**
- * Count the defenders near each shooter.
- *
- * withinMetres can be any distance worth trying — that is the point of it
- * being a parameter rather than a constant.
+ * Names that match what is typed in the search box: players, teams and
+ * competitions, names starting with the text first, then the most shots.
  */
-export async function defenderCounts(withinMetres = 1) {
-  const units = (withinMetres * 1.09361).toFixed(3)
-  return query<{ within_1m: number; shots: number; mean_xg: number | null }>(`
-    SELECT n_defenders AS within_1m,
-           COUNT(*)     AS shots,
-           AVG(s.statsbomb_xg) AS mean_xg
-    FROM (
-      SELECT f.shot_id,
-             COUNT(*) FILTER (
-               WHERE f.is_defender
-                 AND sqrt(pow(f.x - f.shot_x, 2) + pow(f.y - f.shot_y, 2)) <= ${units}
-             ) AS n_defenders
-      FROM freeze_frames f
-      JOIN shots s USING (shot_id)
-      GROUP BY f.shot_id
-    )
-    GROUP BY n_defenders ORDER BY n_defenders
-  `)
+export async function searchSuggestions(text: string, limit = 8): Promise<Suggestion[]> {
+  const q = text.trim()
+  if (!q) return []
+  const like = sqlText(`%${q}%`)
+  const prefix = sqlText(`${q}%`)
+  const rows = await query<{ kind: string; value: string; shots: number }>(
+    `WITH named AS (
+       SELECT 'Player' AS kind, s.player_name AS value FROM shots s WHERE s.player_name ILIKE ${like}
+       UNION ALL
+       SELECT 'Team', s.team FROM shots s WHERE s.team ILIKE ${like}
+       UNION ALL
+       SELECT 'Competition', m.competition_name FROM shots s JOIN matches m USING (match_id)
+       WHERE m.competition_name ILIKE ${like}
+     )
+     SELECT kind, value, CAST(COUNT(*) AS DOUBLE) AS shots
+     FROM named WHERE value IS NOT NULL
+     GROUP BY kind, value
+     ORDER BY (value ILIKE ${prefix}) DESC, shots DESC, value
+     LIMIT ${Number(limit)}`,
+  )
+  return rows.map((r) => ({ kind: r.kind as Suggestion['kind'], value: r.value, shots: Number(r.shots) }))
 }

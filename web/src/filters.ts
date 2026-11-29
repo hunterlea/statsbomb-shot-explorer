@@ -29,9 +29,18 @@ export type Operator =
 
 export type FieldKind = 'number' | 'text' | 'boolean'
 
+/** Which section of the "Add filter" menu a field sits in. */
+export type FieldGroup = 'Match' | 'Shot' | 'xG'
+
 export type FieldSpec = {
   /** Name shown to the user. */
   label: string
+  /** One line under the title in the filter editor. */
+  hint: string
+  /** Menu section. Fields without one are URL-only. */
+  group?: FieldGroup
+  /** Unit shown after a number, if any. */
+  unit?: string
   /** Column as DuckDB knows it, already qualified with its table. */
   column: string
   kind: FieldKind
@@ -47,73 +56,119 @@ export type FieldSpec = {
  */
 export const FIELDS = {
   xG: {
-    label: 'xG',
+    label: 'StatsBomb xG',
+    hint: "StatsBomb's own expected goals for the shot",
+    group: 'xG',
     column: 's.statsbomb_xg',
     kind: 'number',
     operators: ['=', '!=', '<', '<=', '>', '>=', 'between'],
   },
   outcome: {
     label: 'Outcome',
+    hint: 'What happened to the shot',
+    group: 'Shot',
     column: 's.outcome',
     kind: 'text',
     operators: ['=', '!=', 'contains', 'anyOf'],
   },
   bodyPart: {
     label: 'Body part',
+    hint: 'What the shot was struck with',
+    group: 'Shot',
     column: 's.body_part',
     kind: 'text',
     operators: ['=', '!=', 'contains', 'anyOf'],
   },
   shotType: {
     label: 'Shot type',
+    hint: 'Open play, free kick, corner or penalty',
+    group: 'Shot',
     column: 's.shot_type',
     kind: 'text',
     operators: ['=', '!=', 'contains', 'anyOf'],
   },
   playPattern: {
     label: 'Play pattern',
+    hint: 'How the move that led to the shot started',
+    group: 'Shot',
     column: 's.play_pattern',
     kind: 'text',
     operators: ['=', '!=', 'contains', 'anyOf'],
   },
   team: {
     label: 'Team',
+    hint: 'Team taking the shot',
+    group: 'Match',
     column: 's.team',
     kind: 'text',
     operators: ['=', '!=', 'contains', 'anyOf'],
   },
   player: {
     label: 'Player',
+    hint: 'Player taking the shot',
+    group: 'Shot',
     column: 's.player_name',
     kind: 'text',
     operators: ['=', '!=', 'contains', 'anyOf'],
   },
   minute: {
     label: 'Minute',
+    hint: 'Minute of the match the shot was taken',
+    group: 'Shot',
     column: 's.minute',
+    kind: 'number',
+    operators: ['=', '!=', '<', '<=', '>', '>=', 'between'],
+  },
+  distanceToGoal: {
+    label: 'Distance to goal',
+    hint: 'Yards from the shot to the centre of the goal',
+    group: 'Shot',
+    unit: 'yd',
+    // Worked out from the shot location, so it exists for every shot and
+    // does not depend on the freeze-frame measures in build.R.
+    column: 'sqrt(pow(120 - s.x, 2) + pow(40 - s.y, 2))',
     kind: 'number',
     operators: ['=', '!=', '<', '<=', '>', '>=', 'between'],
   },
   x: {
     label: 'Distance from own goal',
-    column: '(120 - s.x)',
+    hint: 'Yards along the pitch from the shooting team\'s own goal line',
+    unit: 'yd',
+    // StatsBomb measures x from the shooting team's own goal line (0) towards
+    // the goal they attack (120), so x itself is the distance from their own
+    // goal. 120 - x would be the distance from the goal being attacked.
+    column: 's.x',
     kind: 'number',
     operators: ['=', '!=', '<', '<=', '>', '>=', 'between'],
   },
   y: {
     label: 'Across the pitch',
+    hint: 'Yards from the left touchline, as the shooting team attacks',
+    unit: 'yd',
     column: 's.y',
     kind: 'number',
     operators: ['=', '!=', '<', '<=', '>', '>=', 'between'],
   },
   freezeFrame: {
     label: 'Has freeze frame',
+    hint: 'Whether player positions were recorded for the shot',
+    group: 'Shot',
     column: 's.has_freeze_frame',
+    kind: 'boolean',
+    operators: ['is'],
+  },
+  underPressure: {
+    label: 'Under pressure',
+    hint: 'StatsBomb tagged the shooter as under pressure',
+    group: 'Shot',
+    column: 's.under_pressure',
     kind: 'boolean',
     operators: ['is'],
   },
   competition: {
     label: 'Competition',
+    hint: 'Pick one or more competitions',
+    group: 'Match',
     column: 'm.competition_name',
     kind: 'text',
     operators: ['=', '!=', 'contains', 'anyOf'],
@@ -121,6 +176,8 @@ export const FIELDS = {
   },
   season: {
     label: 'Season',
+    hint: 'Pick one or more seasons',
+    group: 'Match',
     column: 'm.season_name',
     kind: 'text',
     operators: ['=', '!=', 'contains', 'anyOf'],
@@ -214,7 +271,9 @@ export function filterToSql(filter: Filter): string | null {
 
   if (spec.kind === 'boolean') {
     if (value !== 'true' && value !== 'false') return null
-    return `${spec.column} IS ${value === 'true' ? 'TRUE' : 'FALSE'}`
+    // StatsBomb leaves flags like under_pressure empty rather than false, so
+    // "no" has to include the nulls.
+    return `${spec.column} ${value === 'true' ? 'IS TRUE' : 'IS NOT TRUE'}`
   }
 
   if (!value) return null
@@ -244,8 +303,11 @@ export function filterToSql(filter: Filter): string | null {
       return `${spec.column} ${filter.operator} ${n}`
     }
     case 'between': {
+      // Number('') is 0, so a blank upper bound has to be caught first.
+      const hiText = (filter.value2 ?? '').trim()
+      if (!hiText) return null
       const lo = Number(value)
-      const hi = Number(filter.value2 ?? '')
+      const hi = Number(hiText)
       if (Number.isNaN(lo) || Number.isNaN(hi)) return null
       return `${spec.column} BETWEEN ${lo} AND ${hi}`
     }
@@ -314,7 +376,9 @@ function displayValue(value: string): string {
 /**
  * Serialise to the query string.
  *
- * Format: f=field:operator:value,second&conj=OR,AND
+ * Format: f=field:operator:value&conj=OR,AND. Only 'between' carries a second
+ * value, written as value,second. Every other operator keeps its value
+ * whole, so an 'any of' list like "Head,Left Foot,Right Foot" survives.
  * Anything unparseable is dropped rather than thrown, so a hand-edited or
  * stale link degrades to fewer filters instead of an error.
  */
@@ -322,7 +386,7 @@ export function filtersToUrl(filters: Filter[]): string {
   const parts: string[] = []
 
   for (const f of filters) {
-    const value = f.value2 ? `${f.value},${f.value2}` : f.value
+    const value = f.operator === 'between' ? `${f.value},${f.value2 ?? ''}` : f.value
     parts.push(`f=${encodeURIComponent(`${f.field}:${f.operator}:${value}`)}`)
   }
 
@@ -353,17 +417,116 @@ export function filtersFromUrl(search: string): Filter[] {
     if (!(spec.operators as readonly string[]).includes(operator)) continue
 
     const value = rest.join(':')
-    const [a, b] = value.split(',')
+    // Only a range has two values. Splitting every value on commas used to
+    // cut an 'any of' list down to its first two entries.
+    let a = value
+    let b: string | undefined
+    if (operator === 'between') {
+      const comma = value.indexOf(',')
+      a = comma >= 0 ? value.slice(0, comma) : value
+      b = comma >= 0 ? value.slice(comma + 1) : undefined
+    }
 
     filters.push({
       id: makeId(),
       field,
       operator: operator as Operator,
-      value: a ?? '',
+      value: a,
       value2: b,
       conjunction: (conjunction[filters.length] as 'AND' | 'OR') ?? 'AND',
     })
   }
 
   return filters
+}
+/* --- One filter per field ------------------------------------------------- */
+
+/*
+ * The search bar keeps at most one filter per field, which is how the editor
+ * reads: pick a field, set its value, done. The general model above still
+ * allows more, so an older link with two conditions on one field still loads.
+ */
+
+/** The filter already set on a field, if any. */
+export function filterOnField(filters: Filter[], field: FieldKey): Filter | undefined {
+  return filters.find((f) => f.field === field)
+}
+
+/** Replace the filter on a field, or remove it when `next` is null. */
+export function setFieldFilter(
+  filters: Filter[],
+  field: FieldKey,
+  next: Omit<Filter, 'id' | 'field' | 'conjunction'> | null,
+): Filter[] {
+  const rest = filters.filter((f) => f.field !== field)
+  if (!next) return rest
+  const existing = filterOnField(filters, field)
+  const filter: Filter = {
+    id: existing?.id ?? makeId(),
+    field,
+    conjunction: 'AND',
+    ...next,
+  }
+  // Keep its place in the row if it was already there.
+  if (!existing) return [...rest, filter]
+  return filters.filter((f) => f.field !== field || f.id === existing.id).map((f) =>
+    f.id === existing.id ? filter : f,
+  )
+}
+
+/** The value half of a chip, in words: "0 to 18 yd", "Head, Left Foot". */
+export function chipValue(filter: Filter): string {
+  const spec: FieldSpec = FIELDS[filter.field]
+  const unit = spec.unit ? ` ${spec.unit}` : ''
+  const v = displayValue(filter.value)
+  switch (filter.operator) {
+    case 'is':
+      return filter.value === 'true' ? 'Yes' : 'No'
+    case 'between':
+      return `${v} to ${displayValue(filter.value2 ?? '')}${unit}`
+    case '>=':
+      return `at least ${v}${unit}`
+    case '<=':
+      return `at most ${v}${unit}`
+    case '>':
+      return `over ${v}${unit}`
+    case '<':
+      return `under ${v}${unit}`
+    case 'contains':
+      return `contains "${filter.value}"`
+    case 'anyOf':
+      return filter.value
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .join(', ')
+    case '!=':
+      return `not ${v}${unit}`
+    default:
+      return `${v}${unit}`
+  }
+}
+
+/** Fields in the "Add filter" menu, in menu order, grouped. */
+export function menuFields(): { group: FieldGroup; fields: FieldKey[] }[] {
+  const groups: FieldGroup[] = ['Match', 'Shot', 'xG']
+  return groups.map((group) => ({
+    group,
+    fields: (Object.keys(FIELDS) as FieldKey[]).filter(
+      (k) => (FIELDS[k] as FieldSpec).group === group,
+    ),
+  }))
+}
+
+/* --- Free-text search ----------------------------------------------------- */
+
+/**
+ * The search box: one phrase matched against the shooter, their team and the
+ * competition. Escaped like every other value.
+ */
+export function searchToSql(search: string): string | null {
+  const q = search.trim()
+  if (!q) return null
+  const like = sqlText(`%${q}%`)
+  return `(s.player_name ILIKE ${like} OR s.team ILIKE ${like} OR m.competition_name ILIKE ${like})`
 }

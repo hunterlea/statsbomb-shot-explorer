@@ -88,7 +88,7 @@ db_query("
 
 
 # =============================================================================
-#  EXAMPLE 4  --  His sample: male, senior, 2015 onwards, no penalties
+#  EXAMPLE 4  --  Modelling sample: male, senior, 2015 onwards, no penalties
 # =============================================================================
 
 db_query("
@@ -129,7 +129,7 @@ db_query("
 # =============================================================================
 #  EXAMPLE 6  --  The freeze frames
 #
-#  This is the bit his project is about. Each row is one player at the moment
+#  The most distinctive part of the data. Each row is one player at the moment
 #  one shot was taken.
 #
 #  StatsBomb's pitch is 120 by 80 yards, so 1 metre is about 1.1 units.
@@ -193,7 +193,7 @@ cat("Chart saved to shots_by_outcome.pdf\n")
 
 
 # =============================================================================
-#  If you want to run his model, start from a table like this:
+#  If you want to fit a model, start from a table like this:
 # =============================================================================
 
 modelling_table <- db_query("
@@ -201,7 +201,7 @@ modelling_table <- db_query("
     s.shot_id, s.match_id, s.goal, s.statsbomb_xg,
     s.x, s.y,
     s.shot_type, s.body_part, s.play_pattern, s.under_pressure,
-    (120 - s.x) AS distance_to_goal,
+    sqrt(pow(120 - s.x, 2) + pow(40 - s.y, 2)) AS distance_to_goal,
     m.competition_name, m.season_name, m.season_start
   FROM 'data/shots.parquet' s
   JOIN 'data/matches.parquet' m USING (match_id)

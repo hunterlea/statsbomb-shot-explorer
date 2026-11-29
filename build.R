@@ -36,7 +36,7 @@ if (is.na(how_many)) how_many <- 99999
 # Add this to the command to download everything again.
 fresh <- "--fresh" %in% args
 
-# Add this to download only the matches his thesis uses: male, senior, from 2015.
+# Add this to download only the modelling sample: male, senior, from 2015.
 # That is 2,254 matches instead of 3,961, so it is a good deal quicker.
 #
 #   Rscript build.R sample
@@ -165,12 +165,12 @@ cat("    If you stop it, run this again and it picks up where it left off.\n\n")
 
 # Which matches to download.
 if (sample_only) {
-  his <- matches |>
+  sample_matches <- matches |>
     filter(competition_gender == "male",
            !competition_youth,
            season_start >= 2015)
-  to_do <- his$match_id
-  cat("    Sample only:", nrow(his), "of", nrow(matches), "matches\n")
+  to_do <- sample_matches$match_id
+  cat("    Sample only:", nrow(sample_matches), "of", nrow(matches), "matches\n")
 } else {
   to_do <- matches$match_id[seq_len(min(nrow(matches), how_many))]
 }
@@ -308,11 +308,11 @@ cat("  freeze_frames.parquet written\n")
 #  PART 3b  --  Spatial measures, one row per shot
 # =============================================================================
 #
-# These are the columns Alan's spatial_lit and spatial_ext feature sets need, so
-# that his model runs against this data unchanged.
+# Freeze-frame and shot-geometry measures, one row per shot, ready to use as
+# model features.
 #
-# Every one is transcribed from StatsBombR rather than invented. The source
-# file is named beside each block so it can be checked:
+# The StatsBombR ones are transcribed rather than invented. The source file is
+# named beside each block so it can be checked:
 #
 #   https://github.com/hudl/StatsBombR
 #     R/shotinfo.R          DistToGoal, DistToKeeper, AngleToGoal,
@@ -322,10 +322,10 @@ cat("  freeze_frames.parquet written\n")
 #                           InCone.GK, distance.ToD1, distance.ToD2,
 #                           AttackersBehindBall, DefendersBehindBall, DefArea
 #
-# And from his own work, alans-project/_old/Build_xG_Data.qmd:
+# Plus four simple derived measures:
 #     d1_magnitude = abs(distance.ToD1)
 #     d1_goalside  = as.integer(distance.ToD1 >= 0)
-#     n_within_1m, n_opponents_ff   (radius 1.1, his choice)
+#     n_within_1m, n_opponents_ff   (radius 1.1 yards, about 1 metre)
 #
 # Pitch geometry: 0-120 by 0-80, centre at (60,40), goal mouth at (120,40).
 # Units are YARDS, per the open data specification:
@@ -386,9 +386,10 @@ shot_geom <- per_player |>
   left_join(keepers, by = "shot_id") |>
   mutate(
     sx    = ifelse(shot_x == 120 & shot_y == 40, 119.66666, shot_x),
-    sy    = ifelse(shot_x == 120 & shot_y == 40, 119.66666, shot_x),
+    # Only x is nudged off the goal line; y keeps its recorded value.
+    sy    = shot_y,
     sx_gk = ifelse(location_x_GK == 120 & location_y_GK == 40, 119.88888, location_x_GK),
-    sy_gk = ifelse(location_x_GK == 120 & location_y_GK == 40, 119.88888, location_x_GK),
+    sy_gk = location_y_GK,
 
     DistToGoal   = sqrt((sx - 120)^2 + (sy - 40)^2),
     DistToKeeper = sqrt((sx_gk - 120)^2 + (sy_gk - 40)^2)
@@ -482,8 +483,8 @@ measures <- per_player |>
     AttackersBehindBall = sum(ifelse(teammate, 1, 0)),
     DefendersBehindBall = sum(ifelse(is_defender_no_gk, 1, 0)),
 
-    # Alan's two freeze-frame counts. Radius 1.1 is his: he notes 1 metre is
-    # about 1.1 units on a 120x80 pitch, and the units are yards.
+    # Two freeze-frame counts. The 1.1 radius is about 1 metre, since the
+    # pitch is 120 by 80 and the units are yards.
     n_opponents_ff = sum(ifelse(is_defender, 1, 0)),
     n_within_1m    = sum(ifelse(is_defender & distance <= 1.1, 1, 0)),
 
@@ -515,9 +516,9 @@ area <- per_player |>
 
 # ---- Extended spatial features ---------------------------------------------
 #
-# Seven more freeze-frame measures. Each is written to match the definition in
-# _pipeline/p3_features.qmd (Honours-Project-xG, commit 49edad0) exactly,
-# including its radii and defaults, so values line up with that pipeline.
+# Seven more freeze-frame measures. Each follows the reference feature
+# definitions exactly, including their radii and defaults, so the values line
+# up with the modelling features.
 #
 # All of them use the raw shot location (shot_x, shot_y) and raw player
 # positions, not the adjusted sx / sy used by the shot geometry above, and the
@@ -618,9 +619,8 @@ measures <- measures |>
     distance.ToD2 = ifelse(is.na(d2_front) & is.na(p2), 30,
                            ifelse(is.na(d2_front), p2, d2_front)),
 
-    # Alan's own split of distance.ToD1, from his Build_xG_Data.qmd. He is
-    # right that the signed value conflates two things: how far away the
-    # defender is, and whether they are between shooter and goal.
+    # distance.ToD1 split in two. The signed value mixes two things: how far
+    # away the defender is, and whether they are between shooter and goal.
     d1_magnitude = abs(distance.ToD1),
     d1_goalside  = as.integer(distance.ToD1 >= 0)
   ) |>
@@ -636,7 +636,7 @@ measures <- measures |>
   ) |>
   # StatsBombR replaces missing counts with 0 and DefArea with 1000, so a model
   # does not read "nothing there" as "not recorded". The extended counts follow
-  # p3_features.qmd: no opponents or teammates in the frame, or none ahead, is 0.
+  # reference definitions: no opponents or teammates in the frame, or none ahead, is 0.
   # distance.ToD2.360 is left NA, as it is there.
   mutate(
     across(c(density, density.incone, DefendersInCone, InCone.GK,
@@ -739,7 +739,7 @@ print(dbGetQuery(db, "
   FROM 'data/shots.parquet'
 "))
 
-cat("\n--- His sample: male, senior, 2015 onwards ---\n\n")
+cat("\n--- Modelling sample: male, senior, 2015 onwards ---\n\n")
 
 print(dbGetQuery(db, "
   SELECT
@@ -754,7 +754,7 @@ print(dbGetQuery(db, "
     AND m.season_start >= 2015
 "))
 
-cat("\n--- 360 data by competition, in his sample ---\n\n")
+cat("\n--- 360 data by competition, in the modelling sample ---\n\n")
 
 print(dbGetQuery(db, "
   SELECT

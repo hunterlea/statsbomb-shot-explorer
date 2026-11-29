@@ -21,6 +21,14 @@ export const DATA = {
   competitions: '/data/competitions.parquet',
 } as const
 
+/** Files that may not exist yet. */
+export const OPTIONAL = {
+  predictions: '/data/predictions.parquet',
+} as const
+
+/** Whether predictions.parquet was found and opened. */
+export let hasPredictions = false
+
 let db: AsyncDuckDB | null = null
 let conn: AsyncDuckDBConnection | null = null
 
@@ -102,7 +110,19 @@ async function start(): Promise<AsyncDuckDBConnection> {
       await conn.query(view(name, `${name}.parquet`))
     }
 
-    console.info(`DuckDB ready, views: ${Object.keys(DATA).join(', ')}`)
+    // Model predictions are optional: the explorer works without them and
+    // the sheet shows placeholders instead.
+    try {
+      await db.registerFileURL('predictions.parquet', OPTIONAL.predictions, duckdb.DuckDBDataProtocol.HTTP, false)
+      await conn.query(view('predictions', 'predictions.parquet'))
+      hasPredictions = true
+    } catch {
+      hasPredictions = false
+    }
+
+    console.info(
+      `DuckDB ready, views: ${Object.keys(DATA).join(', ')}${hasPredictions ? ', predictions' : ''}`,
+    )
 
     return conn
   } catch (err) {
