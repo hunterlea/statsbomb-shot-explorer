@@ -2,18 +2,80 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>xG Shot Explorer: every shot from StatsBomb open data</title>
+    <meta
+      name="description"
+      content="Explore over 100,000 football shots from StatsBomb's open data. Filter by player, team and situation, and compare expected goals models shot by shot."
+    />
+    <meta name="theme-color" content="#1d6b3c" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <!-- %SITE_CANONICAL% -->
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="xG Shot Explorer" />
+    <meta property="og:title" content="xG Shot Explorer" />
+    <meta
+      property="og:description"
+      content="Explore over 100,000 football shots from StatsBomb's open data and compare expected goals models shot by shot."
+    />
+    <meta property="og:image" content="%SITE_URL%/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A football pitch covered in shots, with goals in yellow, beside the name xG Shot Explorer." />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="xG Shot Explorer" />
+    <meta
+      name="twitter:description"
+      content="Explore over 100,000 football shots from StatsBomb's open data and compare expected goals models shot by shot."
+    />
+    <meta name="twitter:image" content="%SITE_URL%/og-image.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "xG Shot Explorer",
+        "url": "%SITE_URL%/",
+        "description": "Explore over 100,000 football shots from StatsBomb's open data and compare expected goals models shot by shot.",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript and WebAssembly",
+        "isAccessibleForFree": true,
+        "inLanguage": "en-GB",
+        "image": "%SITE_URL%/og-image.png",
+        "author": { "@type": "Person", "name": "hunterlea", "url": "https://github.com/hunterlea" },
+        "isBasedOn": {
+          "@type": "Dataset",
+          "name": "StatsBomb Open Data",
+          "url": "https://github.com/statsbomb/open-data",
+          "creator": { "@type": "Organization", "name": "StatsBomb", "url": "https://statsbomb.com" }
+        }
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <title>StatsBomb Shot Explorer</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <noscript>
+        <h1>xG Shot Explorer</h1>
+        <p>
+          Explore over 100,000 football shots from StatsBomb's open data. Filter by competition, season, team, player
+          and situation, see every shot on the pitch, and compare expected goals models shot by shot. This site needs
+          JavaScript to run.
+        </p>
+        <p>Data: <a href="https://github.com/statsbomb/open-data">StatsBomb Open Data</a>.</p>
+      </noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
