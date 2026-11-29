@@ -19,6 +19,7 @@ import { hasPredictions } from '../db/duck'
 import { playersInShot, predictionFor, prettyName } from '../queries'
 import type { Player, Shot } from '../types'
 import { FreezeFrame, FreezeFrameKey } from './FreezeFrame'
+import { useIsPhone } from '../useIsPhone'
 
 /**
  * The shot sheet: everything about one shot, sliding in from the right.
@@ -40,8 +41,19 @@ type Props = {
   minimised: boolean
   onMinimise: () => void
   onRestore: () => void
-  /** Open the filter editor for a field, prefilled with this shot's value. */
+  /** Switch the map's filter on this shot's value for a field, on or off. */
   onFilter: (field: FieldKey, value: string) => void
+  /** Whether the map is already filtered on this value. */
+  isFiltered: (field: FieldKey, value: string) => boolean
+  /** The shots around this one, to step through, or null when it is alone. */
+  nearby: Nearby | null
+}
+
+type Nearby = {
+  index: number
+  /** Whether each nearby shot went in, for the pips. */
+  goals: boolean[]
+  onStep: (delta: 1 | -1) => void
 }
 
 /** Decimal places for every xG value in the sheet. */
@@ -79,7 +91,7 @@ function bestModelFor(goal: boolean, prediction: Prediction | null): ModelId | n
   return best?.id ?? null
 }
 
-export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilter }: Props) {
+export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilter, isFiltered, nearby }: Props) {
   // The model the reader picked. Until they pick one, the sheet shows the
   // best prediction, which is only known once the predictions load.
   const [chosen, setChosen] = useState<ModelId | null>(null)
@@ -89,6 +101,11 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
   const [prediction, setPrediction] = useState<Prediction | null>(null)
   // For a shot outside the modelling set: its freeze frame or its StatsBomb data.
   const [view, setView] = useState<'frame' | 'data'>('frame')
+  // On a phone the sheet fills the screen, and a model's features open as a
+  // page of their own on top of it.
+  const phone = useIsPhone()
+  const [pushed, setPushed] = useState<ModelId | null>(null)
+  const [pushedView, setPushedView] = useState<'features' | 'data'>('features')
   const asideRef = useRef<HTMLElement>(null)
   const outside = isOutsideModelSet(row)
 
@@ -97,6 +114,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
     setLoading(true)
     asideRef.current?.scrollTo({ top: 0 })
     setView('frame')
+    setPushed(null)
     setPrediction(null)
     setChosen(null)
     predictionFor(shot.shot_id)
@@ -122,15 +140,30 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
     }
   }, [shot.shot_id])
 
+  // Left and right step through the nearby shots, unless typing.
+  useEffect(() => {
+    if (minimised || !nearby) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      e.preventDefault()
+      nearby.onStep(e.key === 'ArrowLeft' ? -1 : 1)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [minimised, nearby])
+
   // Escape minimises, like clicking the backdrop.
   useEffect(() => {
     if (minimised) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onMinimise()
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (pushed) setPushed(null)
+      else onMinimise()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [minimised, onMinimise])
+  }, [minimised, onMinimise, pushed])
 
   const goal = shot.goal === 1
   const modelId = chosen ?? bestModelFor(shot.goal === 1, prediction) ?? 'M5'
@@ -176,21 +209,47 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
           role="dialog"
           aria-modal="true"
           aria-label="Shot details"
-          className="sheet slide relative flex h-full w-[min(920px,100%)] flex-col overflow-y-auto bg-chalk text-ink shadow-[-12px_0_32px_rgba(0,0,0,0.25)]"
-          style={{ transform: minimised ? 'translateX(105%)' : 'none' }}
+          className={`slide relative flex h-full flex-col bg-chalk text-ink ${
+            phone
+              ? 'w-full overflow-hidden'
+              : 'sheet w-[min(920px,100%)] overflow-y-auto shadow-[-12px_0_32px_rgba(0,0,0,0.25)]'
+          }`}
+          style={{ transform: minimised ? (phone ? 'translateY(105%)' : 'translateX(105%)') : 'none' }}
         >
+          {phone && pushed && (
+            <PushedModel
+              shot={shot}
+              row={row}
+              model={MODELS[pushed]}
+              prediction={prediction}
+              view={pushedView}
+              onView={setPushedView}
+              onBack={() => setPushed(null)}
+            />
+          )}
+          {phone && (
+            <TopBar
+              title="Analyse shot"
+              button={
+                <IconButton label="Close the shot panel" onClick={onMinimise}>
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </IconButton>
+              }
+            />
+          )}
+          <div className={phone ? 'min-h-0 flex-1 overflow-y-auto' : 'contents'} hidden={phone && !!pushed}>
           <div
-            className="flex flex-col gap-3 border-b border-line px-6 py-5"
+            className="flex flex-col gap-3 border-b border-line px-4 py-4 md:px-6 md:py-5"
             style={{ background: goal ? 'var(--color-yellow)' : 'var(--color-chalk-dim)' }}
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex flex-col gap-1">
-                <h2 className="m-0 font-display text-[52px] leading-none font-bold">{shot.outcome}</h2>
+                <h2 className="m-0 font-display text-[40px] leading-none font-bold md:text-[52px]">{shot.outcome}</h2>
                 <span className="text-[14px] text-ink-soft">
                   {shot.player_name}, {shot.team}
                 </span>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1 max-md:hidden">
                 {/* One button: it minimises to the "Analyse shot" tab, as
                     clicking anywhere outside the sheet does. */}
                 <IconButton label="Minimise the shot panel" onClick={onMinimise}>
@@ -198,19 +257,41 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
                 </IconButton>
               </div>
             </div>
+            {nearby && <NearbyStepper nearby={nearby} phone={phone} />}
             <div role="group" aria-label="Filter by a detail of this shot" className="flex flex-wrap gap-1.5">
-              {chips.map((c) => (
-                <button
-                  key={c.label}
-                  type="button"
-                  className="chip inline-flex h-[34px] items-center gap-1.5 rounded-full border border-ink/25 bg-white/65 px-3 text-[13px] text-ink"
-                  onClick={() => onFilter(c.field, c.value)}
-                  title={`Filter the map by ${c.shown}`}
-                >
-                  <span className="text-muted">{c.label}</span>
-                  <span className="font-semibold">{c.shown}</span>
-                </button>
-              ))}
+              {chips.map((c) => {
+                // Each chip switches its filter on the map; the funnel fills in
+                // while it is on. The filter panel stays closed.
+                const on = isFiltered(c.field, c.value)
+                return (
+                  <button
+                    key={c.label}
+                    type="button"
+                    aria-pressed={on}
+                    className={`chip inline-flex h-[34px] items-center gap-1.5 rounded-full border px-3 text-[13px] text-ink ${
+                      on ? 'border-ink bg-white' : 'border-ink/25 bg-white/65'
+                    }`}
+                    onClick={() => onFilter(c.field, c.value)}
+                    title={on ? `Stop filtering the map by ${c.shown}` : `Filter the map by ${c.shown}`}
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill={on ? 'currentColor' : 'none'}
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="flex-none"
+                    >
+                      <path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" />
+                    </svg>
+                    <span className="text-muted">{c.label}</span>
+                    <span className="font-semibold">{c.shown}</span>
+                  </button>
+                )
+              })}
             </div>
           </div>
 
@@ -232,7 +313,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
               }
             />
           ) : (
-            <div className="flex flex-wrap items-start gap-5 px-5 pt-4 pb-5">
+            <div className="flex flex-wrap items-start gap-5 px-4 pt-4 pb-6 md:px-5 md:pb-5">
             <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-3">
               <FrameArea
                 shot={shot}
@@ -242,6 +323,8 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
                 model={model}
                 layers={layers}
               />
+              {/* On a phone the features open from each model's arrow instead. */}
+              {!phone && (
               <FeaturePanel
                 model={model}
                 row={row}
@@ -249,6 +332,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
                 withFrame={withFrame}
                 onToggleLayer={toggleLayer}
               />
+              )}
             </div>
 
             <ModelList
@@ -257,9 +341,19 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
               excludedReason={typeof row.excluded_reason === 'string' ? row.excluded_reason : null}
               selected={modelId}
               onSelect={setChosen}
+              onOpen={
+                phone
+                  ? (id) => {
+                      setChosen(id)
+                      setPushedView('features')
+                      setPushed(id)
+                    }
+                  : undefined
+              }
             />
           </div>
           )}
+          </div>
         </aside>
       </div>
 
@@ -327,7 +421,7 @@ function OutsideBody({
   frame: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-4 px-5 pt-4 pb-5">
+    <div className="flex flex-col gap-4 px-4 pt-4 pb-6 md:px-5 md:pb-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-2.5">
           <span className="text-[14px] font-semibold text-ink-soft">StatsBomb xG</span>
@@ -501,6 +595,7 @@ function FeatureGroup({
   layers,
   withFrame,
   onToggleLayer,
+  stickyTop = 58,
 }: {
   id: GroupId
   used: boolean
@@ -508,13 +603,15 @@ function FeatureGroup({
   layers: Record<FreezeLayer, boolean>
   withFrame: boolean
   onToggleLayer: (l: FreezeLayer) => void
+  /** Where the group's heading sticks, below any heading above it. */
+  stickyTop?: number
 }) {
   const g = GROUPS[id]
   return (
     <div className="flex flex-col" style={{ opacity: used ? 1 : 0.5 }}>
       <div
-        className="sticky top-[58px] z-[1] flex items-center gap-2 bg-white px-3.5 pt-2.5 pb-1.5"
-        style={{ borderLeft: `4px solid ${g.colour}` }}
+        className="sticky z-[1] flex items-center gap-2 bg-white px-3.5 pt-2.5 pb-1.5"
+        style={{ top: stickyTop, borderLeft: `4px solid ${g.colour}` }}
       >
         <span className="font-display text-[17px] font-bold">{g.label}</span>
         <span className="text-[12px] text-muted">
@@ -564,6 +661,7 @@ function ModelList({
   excludedReason,
   selected,
   onSelect,
+  onOpen,
 }: {
   shot: Shot
   prediction: Prediction | null
@@ -571,6 +669,8 @@ function ModelList({
   excludedReason: string | null
   selected: ModelId
   onSelect: (id: ModelId) => void
+  /** On a phone: open the model's own page instead of picking it in place. */
+  onOpen?: (id: ModelId) => void
 }) {
   const goal = shot.goal === 1
   const groups: { name: string; ids: ModelId[] }[] = [
@@ -661,8 +761,9 @@ function ModelList({
                 sub={[`${m.groups.join(' + ')}, ${featureCount(m)} features`, ...extra].join(' · ')}
                 value={xg.value}
                 goal={goal}
-                selected={selected === id}
-                onClick={() => onSelect(id)}
+                selected={!onOpen && selected === id}
+                chevron={!!onOpen}
+                onClick={() => (onOpen ? onOpen(id) : onSelect(id))}
                 segments={GROUP_ORDER.map((g) => ({
                   flex: GROUPS[g].features.length,
                   bg: m.groups.includes(g) ? GROUPS[g].colour : 'var(--color-rule)',
@@ -683,6 +784,7 @@ function XgRow({
   goal,
   selected,
   best,
+  chevron,
   onClick,
   segments,
 }: {
@@ -692,6 +794,8 @@ function XgRow({
   goal: boolean
   selected?: boolean
   best?: boolean
+  /** Show an arrow: the row opens a page rather than picking in place. */
+  chevron?: boolean
   onClick?: () => void
   segments: { flex: number; bg: string }[]
 }) {
@@ -711,6 +815,13 @@ function XgRow({
       <span className={`num text-[14px] font-bold ${has ? '' : 'text-faint'}`}>
         {has ? value.toFixed(XG_DIGITS) : MISSING}
       </span>
+      {chevron && (
+        <span aria-hidden="true" className="row-span-3 grid place-items-center self-center text-muted">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </span>
+      )}
       <span aria-hidden="true" className="col-span-2 flex h-1.5 gap-0.5">
         {segments.map((s, i) => (
           <span key={i} className="rounded-[2px]" style={{ flex: `${s.flex} 1 0`, background: s.bg }} />
@@ -742,8 +853,9 @@ function XgRow({
       </span>
     </>
   )
-  const cls =
-    'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 rounded-lg border-2 px-2.5 py-2 text-left text-ink'
+  const cls = `grid ${
+    chevron ? 'grid-cols-[minmax(0,1fr)_auto_20px]' : 'grid-cols-[minmax(0,1fr)_auto]'
+  } min-h-14 items-center gap-x-2.5 gap-y-1.5 rounded-lg border-2 px-2.5 py-2 text-left text-ink`
   if (!onClick) {
     // The benchmark is shown for comparison only and cannot be picked.
     return (
@@ -756,11 +868,174 @@ function XgRow({
     <button
       type="button"
       onClick={onClick}
-      aria-pressed={selected}
+      aria-pressed={chevron ? undefined : selected}
+      aria-label={chevron ? `${label}, xG ${has ? value.toFixed(XG_DIGITS) : 'not available'}. Show its features` : undefined}
       className={cls}
       style={{ background: selected ? '#ffffff' : 'transparent', borderColor: selected ? 'var(--color-ink)' : '#dfe7e1' }}
     >
       {body}
     </button>
+  )
+}
+
+/** The chalk bar across the top of the phone sheet, with a yellow rule under it. */
+function TopBar({ title, button }: { title: string; button: React.ReactNode }) {
+  return (
+    <div className="flex flex-none items-center gap-1 border-b-[3px] border-yellow bg-chalk p-1 text-ink">
+      {button}
+      <span className="min-w-0 flex-1 truncate font-display text-[22px] font-bold">{title}</span>
+    </div>
+  )
+}
+
+/**
+ * On a phone: one model's page, pushed over the shot. Its features group by
+ * group with this shot's values, or the shot's StatsBomb data.
+ */
+function PushedModel({
+  shot,
+  row,
+  model,
+  prediction,
+  view,
+  onView,
+  onBack,
+}: {
+  shot: Shot
+  row: Record<string, unknown>
+  model: Model
+  prediction: Prediction | null
+  view: 'features' | 'data'
+  onView: (v: 'features' | 'data') => void
+  onBack: () => void
+}) {
+  const backRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => backRef.current?.focus(), [])
+  const xg = modelXg(model.id, prediction)
+  const best = bestModelFor(shot.goal === 1, prediction) === model.id
+  const noLayers = NO_LAYERS
+
+  return (
+    <div className="sheet absolute inset-0 z-[5] flex flex-col bg-chalk">
+      <TopBar
+        title={model.id}
+        button={
+          <button
+            ref={backRef}
+            type="button"
+            onClick={onBack}
+            aria-label="Back to the shot"
+            className="chalk-btn grid size-11 shrink-0 place-items-center rounded-[10px] bg-transparent"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </button>
+        }
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="flex flex-col gap-2.5 border-b border-line px-4 py-3">
+          <div className="flex items-end justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-[26px] leading-none font-bold">{model.id}</span>
+                {best && (
+                  <span className="rounded-full bg-grass px-2 py-px text-[12px] font-semibold text-chalk">Best prediction</span>
+                )}
+              </span>
+              <span className="text-[13px] text-muted">
+                {model.name}: {featureCount(model)} features · {shot.player_name}, {shot.minute}'
+              </span>
+            </div>
+            <span className={`num font-display text-[30px] leading-none font-bold ${xg.value == null ? 'text-faint' : ''}`}>
+              {xg.value != null ? xg.value.toFixed(XG_DIGITS) : MISSING}
+            </span>
+          </div>
+          <div role="tablist" aria-label="Show" className="flex gap-1 rounded-lg bg-rule p-[3px]">
+            {(
+              [
+                ['features', 'Model features'],
+                ['data', 'Shot data'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => onView(v)}
+                className={`h-9 flex-1 rounded-md text-[14px] font-semibold ${
+                  view === v ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-ink-soft'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="px-4 pt-3 pb-6">
+          {view === 'features' ? (
+            <div className="overflow-hidden rounded-[10px] border border-line bg-white">
+              {GROUP_ORDER.map((gid) => (
+                <FeatureGroup
+                  key={gid}
+                  id={gid}
+                  used={model.groups.includes(gid)}
+                  row={row}
+                  layers={noLayers}
+                  withFrame={false}
+                  onToggleLayer={() => {}}
+                  stickyTop={0}
+                />
+              ))}
+            </div>
+          ) : (
+            <ShotData row={row} shot={shot} />
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Previous and next through the shots around this one. */
+function NearbyStepper({ nearby, phone }: { nearby: Nearby; phone: boolean }) {
+  const total = nearby.goals.length
+  const button = (delta: 1 | -1, label: string, d: string) => (
+    <button
+      type="button"
+      onClick={() => nearby.onStep(delta)}
+      aria-label={label}
+      className="chip grid size-11 flex-none place-items-center rounded-[10px] border border-ink/25 bg-white/70 text-ink"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={d} />
+      </svg>
+    </button>
+  )
+  return (
+    <div role="group" aria-label="Nearby shots" className="flex items-center gap-2.5 rounded-xl bg-white/45 px-2.5 py-2">
+      {button(-1, 'Previous nearby shot', 'M15 6l-6 6 6 6')}
+      <div className={`flex min-w-0 flex-1 flex-col gap-1 ${phone ? 'items-center' : 'items-start'}`}>
+        <span aria-live="polite" className="text-[14px] font-semibold">
+          Nearby shot {nearby.index + 1} of {total.toLocaleString()}
+        </span>
+        {!phone && total <= 24 && (
+          <span aria-hidden="true" className="flex items-center gap-1">
+            {nearby.goals.map((g, i) => (
+              <span
+                key={i}
+                className="h-2 rounded-full"
+                style={{
+                  width: i === nearby.index ? 18 : 8,
+                  background: i === nearby.index ? 'var(--color-ink)' : g ? '#e0a800' : 'rgba(18,58,36,0.25)',
+                }}
+              />
+            ))}
+          </span>
+        )}
+      </div>
+      {button(1, 'Next nearby shot', 'M9 6l6 6-6 6')}
+    </div>
   )
 }
