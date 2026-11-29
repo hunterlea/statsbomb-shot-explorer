@@ -4,8 +4,8 @@
 #
 #   ./setup.sh
 #
-# It checks the Parquet files are there, installs the packages, and starts the
-# dev server. R is not needed.
+# It checks the Parquet files are there, copies them into the site and installs
+# the packages. Run it again after each rebuild of the data. R is not needed.
 #
 # On Windows, run this in Git Bash.
 
@@ -45,21 +45,8 @@ cp ../data/*.parquet public/data/
 
 echo
 echo "=== Installing packages ==="
+# This also copies the DuckDB WebAssembly files into public/duckdb-wasm/.
 npm install
-
-echo
-echo "=== Copying the DuckDB WebAssembly files ==="
-# The Vite template does this automatically, but doing it explicitly means this
-# script works even if that changes.
-node -e "
-const duckdb = require('@duckdb/duckdb-wasm');
-const bundles = duckdb.getJsDelivrBundles();
-const fs = require('fs');
-for (const [name, url] of Object.entries(bundles)) {
-  if (!url) continue;
-  console.log('  ' + name);
-}
-"
 
 echo
 echo "=== Done ==="

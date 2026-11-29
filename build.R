@@ -3,7 +3,7 @@
 #
 #  WHAT IT DOES
 #    Reads the saved R files from the xG modelling pipeline (in data/) and
-#    writes five Parquet tables for the explorer and for ask.R:
+#    writes the five Parquet tables the explorer reads:
 #
 #      shots.parquet          one row per shot, every open-data shot, with
 #                             where the ball ended (end_x, end_y, end_z)

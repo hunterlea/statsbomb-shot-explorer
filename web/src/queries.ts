@@ -3,8 +3,6 @@
  *
  * One function per question. Each returns plain SQL against the view names in
  * db/duck.ts — `shots`, `freeze_frames`, `matches`.
- *
- * The same SQL runs in R. See ask.R in the parent folder for equivalents.
  */
 
 import { hasPredictions, query } from './db/duck'

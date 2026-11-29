@@ -8,7 +8,7 @@
  *   2. No internet needed after the first npm install, which matters for a tool
  *      meant to just run from a clone.
  *
- * Run via:  npm run copy-wasm
+ * Runs automatically after npm install (postinstall).
  */
 
 import { cp, mkdir, readdir } from 'node:fs/promises'
