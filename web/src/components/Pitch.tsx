@@ -19,10 +19,17 @@ import type { PlotShot } from '../queries'
 export const HALF_WIDTH = 80
 export const HALF_DEPTH = 60
 
-/** Pixel radius of a dot, and how close a click has to be to pick one. */
+/** Pixel radius of a dot. */
 const MISS_R = 4.5
 const GOAL_R = 5.5
-const HIT_R = 9
+
+/**
+ * A click looks at every shot in a square this many pixels across, centred on
+ * it: about a fingertip. One shot opens; more open the list of them.
+ */
+const AREA = 44
+/** The most shots a list or a stepper holds, nearest first. */
+const MAX_NEARBY = 200
 
 /** The chalk lines of the attacking half, in screen yards. */
 export function HalfPitchLines({ depth = HALF_DEPTH, halfway = true }: { depth?: number; halfway?: boolean }) {
@@ -60,10 +67,19 @@ type Props = {
   selectedId: string | null
   /** Whether the selected shot went in, for the marker's colour. */
   selectedGoal: boolean
-  onPick: (shot: PlotShot) => void
+  /** One shot was clicked. `nearby` is it and the shots around it, nearest first. */
+  onPick: (shot: PlotShot, nearby: PlotShot[]) => void
+  /** Several shots were under the click, nearest first; where, in % of the pitch. */
+  onArea: (shots: PlotShot[], at: { left: number; top: number }) => void
+  /** The square to outline, in % of the pitch, while its list is open. */
+  area: { left: number; top: number } | null
+  /** Drawn over the pitch, such as the list of shots in the square. */
+  children?: React.ReactNode
+  /** A line for the caption, such as when only a sample is plotted. */
+  note?: string | null
 }
 
-export function Pitch({ shots, selectedId, selectedGoal, onPick }: Props) {
+export function Pitch({ shots, selectedId, selectedGoal, onPick, onArea, area, children, note }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -111,32 +127,56 @@ export function Pitch({ shots, selectedId, selectedGoal, onPick }: Props) {
     }
   }, [drawn, size])
 
+  /** The drawn shots in the square around a point (in pixels), nearest first. */
+  const inSquare = (cx: number, cy: number, w: number, h: number): PlotShot[] => {
+    const half = AREA / 2
+    const hits: { s: PlotShot; d: number }[] = []
+    for (const s of drawn) {
+      const dx = (s.y / HALF_WIDTH) * w - cx
+      const dy = ((120 - s.x) / HALF_DEPTH) * h - cy
+      if (Math.abs(dx) <= half && Math.abs(dy) <= half) hits.push({ s, d: dx * dx + dy * dy })
+    }
+    // Nearest first; at the same distance, goals first, since they sit on top.
+    hits.sort((a, b) => a.d - b.d || b.s.goal - a.s.goal)
+    return hits.slice(0, MAX_NEARBY).map((h) => h.s)
+  }
+
   const pickAt = (clientX: number, clientY: number) => {
     const rect = canvasRef.current?.getBoundingClientRect()
     if (!rect) return
     const cx = clientX - rect.left
     const cy = clientY - rect.top
-    let best: PlotShot | null = null
-    let bestD = HIT_R * HIT_R
-    // Goals are on top, so search them first by walking backwards.
-    for (let i = drawn.length - 1; i >= 0; i--) {
-      const s = drawn[i]!
-      const dx = (s.y / HALF_WIDTH) * rect.width - cx
-      const dy = ((120 - s.x) / HALF_DEPTH) * rect.height - cy
-      const d = dx * dx + dy * dy
-      if (d < bestD) {
-        bestD = d
-        best = s
-      }
+    const hits = inSquare(cx, cy, rect.width, rect.height)
+    if (!hits.length) return
+    if (hits.length === 1) {
+      const only = hits[0]!
+      const px = (only.y / HALF_WIDTH) * rect.width
+      const py = ((120 - only.x) / HALF_DEPTH) * rect.height
+      // The stepper in the sheet walks the shots around this one.
+      onPick(only, inSquare(px, py, rect.width, rect.height))
+      return
     }
-    if (best) onPick(best)
+    onArea(hits, { left: (cx / rect.width) * 100, top: (cy / rect.height) * 100 })
   }
 
   const selected = selectedId ? drawn.find((s) => s.shot_id === selectedId) : undefined
 
   return (
-    <div className="mx-auto mt-2 flex w-full max-w-[960px] flex-col gap-3">
-      <div ref={boxRef} className="relative w-full" style={{ aspectRatio: `${HALF_WIDTH} / ${HALF_DEPTH}` }}>
+    <div
+      className="mx-auto flex w-full flex-col gap-3"
+      // As wide as the page allows (up to 1200px), but short enough that the
+      // header, totals, pitch and the top of the footer all fit on the first
+      // screen: 350px is everything but the pitch, plus about 60px of footer.
+      // It never shrinks below 480px wide.
+      style={{ maxWidth: `min(1200px, max(480px, calc((100dvh - 350px) * ${HALF_WIDTH / HALF_DEPTH})))` }}
+    >
+      <div
+        ref={boxRef}
+        className="relative w-full"
+        // The goal is drawn above the pitch's top line (3.3% of its height,
+        // 2.5% of its width), so leave room for it plus a gap.
+        style={{ aspectRatio: `${HALF_WIDTH} / ${HALF_DEPTH}`, marginTop: 'calc(2.5% + 8px)' }}
+      >
         <svg
           viewBox={`-1 -2 ${HALF_WIDTH + 2} ${HALF_DEPTH + 3}`}
           preserveAspectRatio="none"
@@ -153,6 +193,14 @@ export function Pitch({ shots, selectedId, selectedGoal, onPick }: Props) {
           aria-label={`Shot map of the attacking half: ${drawn.length.toLocaleString()} shots. Click a dot to analyse that shot.`}
           onClick={(e) => pickAt(e.clientX, e.clientY)}
         />
+        {area && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute z-[2] -translate-x-1/2 -translate-y-1/2 rounded-md border-2 border-dashed border-yellow bg-yellow/15"
+            style={{ left: `${area.left}%`, top: `${area.top}%`, width: AREA, height: AREA }}
+          />
+        )}
+        {children}
         {selected && (
           <span
             aria-hidden="true"
@@ -167,18 +215,19 @@ export function Pitch({ shots, selectedId, selectedGoal, onPick }: Props) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[14px] text-chalk/90">
-        <span className="text-[13px] text-chalk/75">
-          Attacking upwards. Click any dot to analyse the shot.
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[16px] text-chalk">
+        <span className="text-[15px] text-chalk/90">
+          {note && <span className="block">{note}</span>}
+          Attacking upwards. Click a dot or a busy spot.
           {ownHalf > 0 && ` ${ownHalf.toLocaleString()} shots from the team's own half are not shown.`}
         </span>
-        <span className="flex gap-4">
+        <span className="flex shrink-0 gap-4">
           <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="size-3 rounded-full bg-yellow" />
+            <span aria-hidden="true" className="size-3.5 rounded-full bg-yellow" />
             Goal
           </span>
           <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="size-3 rounded-full bg-chalk/55" />
+            <span aria-hidden="true" className="size-3.5 rounded-full bg-chalk/60" />
             No goal
           </span>
         </span>

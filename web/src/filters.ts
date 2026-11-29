@@ -13,7 +13,7 @@
  */
 
 import { hasPredictions } from './db/duck'
-import { sqlText } from './queries'
+import { prettyName, sqlText } from './queries'
 
 /** Which operators each kind of field allows. */
 export type Operator =
@@ -321,11 +321,7 @@ export function filterToSql(filter: Filter): string | null {
     case 'contains':
       return `${spec.column} ILIKE ${sqlText(`%${value}%`)}`
     case 'anyOf': {
-      // Comma separated, so "Left Foot,Right Foot" works.
-      const parts = value
-        .split(',')
-        .map((v) => v.trim())
-        .filter(Boolean)
+      const parts = splitList(value)
       if (!parts.length) return null
       return `${spec.column} IN (${parts.map(sqlText).join(', ')})`
     }
@@ -451,7 +447,12 @@ export function filtersFromUrl(search: string): Filter[] {
     const spec = FIELDS[field]
     if (!(spec.operators as readonly string[]).includes(operator)) continue
 
-    const value = rest.join(':')
+    let value = rest.join(':')
+    // Lists used to be comma separated. Names can hold commas, so they are now
+    // joined with a bar; an older link on a closed-list field still loads.
+    if (operator === 'anyOf' && !value.includes(LIST_SEP) && field !== 'team' && field !== 'player') {
+      value = value.split(',').map((v) => v.trim()).filter(Boolean).join(LIST_SEP)
+    }
     // Only a range has two values. Splitting every value on commas used to
     // cut an 'any of' list down to its first two entries.
     let a = value
@@ -530,11 +531,7 @@ export function chipValue(filter: Filter): string {
     case 'contains':
       return `contains "${filter.value}"`
     case 'anyOf':
-      return filter.value
-        .split(',')
-        .map((p) => p.trim())
-        .filter(Boolean)
-        .join(', ')
+      return splitList(filter.value).map(prettyName).join(', ')
     case '!=':
       return `not ${v}${unit}`
     default:
@@ -553,15 +550,57 @@ export function menuFields(): { group: FieldGroup; fields: FieldKey[] }[] {
   }))
 }
 
-/* --- Free-text search ----------------------------------------------------- */
+/* --- Lists of values: one pill each --------------------------------------- */
 
-/**
- * The search box: one phrase matched against the shooter, their team and the
- * competition. Escaped like every other value.
+/*
+ * A field filtered by several exact values keeps them in one 'any of' filter,
+ * so they are ORed together while different fields are ANDed. Each value shows
+ * as its own pill. They are joined with a bar rather than a comma because
+ * player and team names can contain commas.
  */
-export function searchToSql(search: string): string | null {
-  const q = search.trim()
-  if (!q) return null
-  const like = sqlText(`%${q}%`)
-  return `(s.player_name ILIKE ${like} OR s.team ILIKE ${like} OR m.competition_name ILIKE ${like})`
+
+export const LIST_SEP = '|'
+
+export function splitList(value: string): string[] {
+  return value
+    .split(LIST_SEP)
+    .map((v) => v.trim())
+    .filter(Boolean)
+}
+
+/** The exact values picked on a field: an 'any of' list, or a single '='. */
+export function valuesOnField(filters: Filter[], field: FieldKey): string[] {
+  const f = filterOnField(filters, field)
+  if (!f) return []
+  if (f.operator === 'anyOf') return splitList(f.value)
+  if (f.operator === '=') return f.value.trim() ? [f.value.trim()] : []
+  return []
+}
+
+/** Replace a field's values; an empty list removes the filter. */
+export function setValues(filters: Filter[], field: FieldKey, values: string[]): Filter[] {
+  const unique = [...new Set(values.map((v) => v.trim()).filter(Boolean))]
+  return setFieldFilter(filters, field, unique.length ? { operator: 'anyOf', value: unique.join(LIST_SEP) } : null)
+}
+
+/** Add one exact value to a field, keeping the ones already there. */
+export function addValue(filters: Filter[], field: FieldKey, value: string): Filter[] {
+  return setValues(filters, field, [...valuesOnField(filters, field), value])
+}
+
+/** Remove one value from a field, leaving the rest. */
+export function removeValue(filters: Filter[], field: FieldKey, value: string): Filter[] {
+  return setValues(
+    filters,
+    field,
+    valuesOnField(filters, field).filter((v) => v !== value),
+  )
+}
+
+/** How many pills the filters make, for the badge on the filter button. */
+export function pillCount(filters: Filter[]): number {
+  return filters.reduce((n, f) => {
+    if (!filterToSql(f)) return n
+    return n + (f.operator === 'anyOf' ? splitList(f.value).length : 1)
+  }, 0)
 }

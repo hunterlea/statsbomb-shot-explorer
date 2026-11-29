@@ -191,7 +191,8 @@ export type Suggestion = { kind: 'Player' | 'Team' | 'Competition'; value: strin
 
 /**
  * Names that match what is typed in the search box: players, teams and
- * competitions, names starting with the text first, then the most shots.
+ * competitions. The exact name first, so "liverpool" offers Liverpool before
+ * Liverpool WFC, then names starting with the text, then the most shots.
  */
 export async function searchSuggestions(text: string, limit = 8): Promise<Suggestion[]> {
   const q = text.trim()
@@ -210,8 +211,44 @@ export async function searchSuggestions(text: string, limit = 8): Promise<Sugges
      SELECT kind, value, CAST(COUNT(*) AS DOUBLE) AS shots
      FROM named WHERE value IS NOT NULL
      GROUP BY kind, value
-     ORDER BY (value ILIKE ${prefix}) DESC, shots DESC, value
+     ORDER BY (lower(value) = lower(${sqlText(q)})) DESC, (value ILIKE ${prefix}) DESC, shots DESC, value
      LIMIT ${Number(limit)}`,
   )
   return rows.map((r) => ({ kind: r.kind as Suggestion['kind'], value: r.value, shots: Number(r.shots) }))
+}
+
+/** One row of the "shots here" list. */
+export type ShotSummary = {
+  shot_id: string
+  player_name: string
+  team: string
+  minute: number
+  outcome: string
+  statsbomb_xg: number | null
+  goal: number
+}
+
+/** Who took each of these shots, and how it went, in the order given. */
+export async function shotSummaries(ids: string[]): Promise<ShotSummary[]> {
+  if (!ids.length) return []
+  const rows = await query<Record<string, unknown>>(
+    `SELECT CAST(shot_id AS VARCHAR) AS shot_id, player_name, team, minute, outcome, statsbomb_xg, goal
+     FROM shots WHERE CAST(shot_id AS VARCHAR) IN (${ids.map(sqlText).join(', ')})`,
+  )
+  const byId = new Map(rows.map((r) => [String(r.shot_id), r]))
+  return ids.flatMap((id) => {
+    const r = byId.get(id)
+    if (!r) return []
+    return [
+      {
+        shot_id: id,
+        player_name: String(r.player_name ?? ''),
+        team: String(r.team ?? ''),
+        minute: Number(r.minute ?? 0),
+        outcome: String(r.outcome ?? ''),
+        statsbomb_xg: typeof r.statsbomb_xg === 'number' ? r.statsbomb_xg : null,
+        goal: Number(r.goal ?? 0),
+      },
+    ]
+  })
 }
