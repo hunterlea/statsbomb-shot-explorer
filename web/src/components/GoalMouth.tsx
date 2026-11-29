@@ -33,7 +33,7 @@ export function GoalMouth({ flight }: { flight: Flight }) {
         {flight.kind === 'saved' ? 'Where the keeper stopped it' : 'At the goal line'}
       </figcaption>
       <div
-        className="relative w-full overflow-hidden rounded-[10px] bg-grass"
+        className="relative w-full overflow-hidden rounded-control bg-grass"
         style={{ aspectRatio: `${W} / ${H + 0.6}` }}
       >
         <svg viewBox={`${L} ${-H} ${W} ${H + 0.6}`} className="absolute inset-0 h-full w-full" role="img" aria-label={label(flight)}>
@@ -43,7 +43,7 @@ export function GoalMouth({ flight }: { flight: Flight }) {
             </pattern>
           </defs>
           {/* Ground */}
-          <rect x={L} y={0} width={W} height={0.6} fill="#06140b" fillOpacity={0.3} />
+          <rect x={L} y={0} width={W} height={0.6} fill="var(--color-grass-deep)" fillOpacity={0.3} />
           <line x1={L} y1={0} x2={R} y2={0} stroke="var(--color-chalk)" strokeOpacity={0.7} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
           {/* Net, then the frame on top: thick posts and bar. */}
           <rect x={POST_L} y={-BAR} width={POST_R - POST_L} height={BAR} fill="var(--color-chalk)" fillOpacity={0.08} />
@@ -101,9 +101,9 @@ export function BallStats({ flight }: { flight: Flight | null }) {
   return (
     <dl aria-label="The ball" className="m-0 grid grid-cols-3 gap-2">
       {items.map(([k, v, hint]) => (
-        <div key={k} title={hint} className="rounded-lg border border-line bg-white px-3 py-1.5">
+        <div key={k} title={hint} className="rounded-lg border border-line bg-card px-3 py-1.5">
           <dt className="text-[12px] text-muted">{k}</dt>
-          <dd className={`m-0 text-[16px] font-semibold ${v.startsWith('Not') ? 'text-faint' : 'text-ink'}`}>{v}</dd>
+          <dd className={`m-0 text-[15px] font-semibold ${v.startsWith('Not') ? 'text-faint' : 'text-ink'}`}>{v}</dd>
         </div>
       ))}
     </dl>

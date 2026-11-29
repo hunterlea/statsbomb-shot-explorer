@@ -22,6 +22,7 @@ import {
 import { GROUPS, type GroupId } from '../features'
 import { prettyName, searchSuggestions, type Suggestion } from '../queries'
 import { hasPredictions } from '../db/duck'
+import { CheckIcon, CrossIcon, Icon, PlusIcon, SearchIcon } from './icons'
 
 /**
  * The filters.
@@ -127,15 +128,11 @@ export function FilterPanel({ filters, onChange, options, ranges, onAddFilter, s
           type="button"
           onClick={onAddFilter}
           aria-haspopup="dialog"
-          className="grass-btn h-10 w-full justify-center border-dashed border-chalk/60 bg-transparent font-semibold"
+          className="grass-btn h-11 w-full justify-center border-dashed border-chalk/60 bg-transparent font-semibold"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
+          <PlusIcon />
           More filters
-          {others.length > 0 && (
-            <span className="num ml-1 rounded-full bg-yellow px-1.5 text-[12px] leading-[18px] font-bold text-ink">{others.length}</span>
-          )}
+          {others.length > 0 && <span className="badge ml-1">{others.length}</span>}
         </button>
       </div>
     </div>
@@ -148,23 +145,21 @@ export function DockedFilters(props: PanelProps & { className?: string; style?: 
   const applied = pillCount(filters)
   return (
     <aside
-      aria-labelledby="filters-title"
+      aria-labelledby="filters-title-docked"
       role="search"
       className={`flex flex-col overflow-hidden rounded-xl border-2 border-chalk/55 bg-grass-deep/35 text-chalk ${className}`}
       style={style}
     >
       <div className="flex flex-none items-center gap-2 border-b border-chalk/20 py-1 pr-1.5 pl-3">
-        <h2 id="filters-title" className="m-0 font-display text-[20px] font-bold">
+        <h2 id="filters-title-docked" className="m-0 font-display text-[24px] font-bold">
           Filters
         </h2>
-        {applied > 0 && (
-          <span className="rounded-full bg-yellow px-2 py-0.5 text-[12px] font-bold text-ink">{applied} applied</span>
-        )}
+        {applied > 0 && <span className="badge px-2">{applied} applied</span>}
         <button
           type="button"
           disabled={filters.length === 0}
           onClick={() => onChange([])}
-          className="ml-auto h-9 px-2 text-[14px] text-chalk underline underline-offset-[3px] disabled:opacity-40"
+          className="link-btn ml-auto text-chalk"
         >
           Clear all
         </button>
@@ -198,22 +193,20 @@ export function FilterDrawer({
         <h2 id="filters-title" className="m-0 font-display text-[24px] font-bold">
           Filters
         </h2>
-        {applied > 0 && (
-          <span className="rounded-full bg-yellow px-2 py-0.5 text-[12px] font-bold text-ink">{applied} applied</span>
-        )}
+        {applied > 0 && <span className="badge px-2">{applied} applied</span>}
         <CloseButton label="Close filters" onClick={onClose} />
       </div>
       <FilterPanel {...props} searchRef={searchRef} />
-      <div className="flex flex-none items-center gap-3 border-t border-chalk/20 bg-[#0f3d21] px-4 pt-3 pb-4">
+      <div className="flex flex-none items-center gap-3 border-t border-chalk/20 bg-panel-foot px-4 pt-3 pb-4">
         <button
           type="button"
           disabled={filters.length === 0}
           onClick={() => onChange([])}
-          className="h-12 flex-none px-2 text-[14px] text-chalk underline underline-offset-[3px] disabled:opacity-50"
+          className="link-btn text-chalk"
         >
           Clear all
         </button>
-        <button type="button" onClick={onClose} className="chip h-12 flex-1 rounded-[10px] bg-yellow text-[15px] font-bold text-ink">
+        <button type="button" onClick={onClose} className="btn-primary flex-1">
           Show {shotCount.toLocaleString()} {shotCount === 1 ? 'shot' : 'shots'}
         </button>
       </div>
@@ -293,7 +286,7 @@ function Drawer({
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={onKeyDown}
-        className="slide absolute inset-y-0 left-0 flex flex-col border-r-[3px] border-yellow bg-[#17592f] text-chalk shadow-[12px_0_40px_rgba(6,20,11,0.45)]"
+        className="slide absolute inset-y-0 left-0 flex flex-col border-r-[3px] border-yellow bg-panel text-chalk shadow-sheet-left"
         style={{ width, transform: open ? 'none' : 'translateX(-105%)' }}
       >
         {children}
@@ -304,8 +297,8 @@ function Drawer({
 
 function CloseButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className="grass-btn ml-auto size-11 justify-center border-0 bg-transparent p-0">
-      <CrossIcon size={18} />
+    <button type="button" onClick={onClick} aria-label={label} className="icon-btn on-grass ml-auto">
+      <CrossIcon size={20} />
     </button>
   )
 }
@@ -389,7 +382,7 @@ export function AddFilterSheet({
           const g = group in GROUPS ? GROUPS[group as GroupId] : null
           return (
             <div key={group} className="flex flex-col px-3 pt-3">
-              <h3 className="m-0 flex items-center gap-2 px-1 pb-1.5 text-[13px] font-semibold tracking-[0.02em] text-chalk/90">
+              <h3 className="m-0 flex items-center gap-2 px-1 pb-1.5 text-[13px] font-semibold text-chalk/90">
                 {g && <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: g.colour, boxShadow: '0 0 0 1.5px rgba(246,248,241,.7)' }} />}
                 {g ? g.label : group === 'Shot' ? 'The shot' : 'xG'}
               </h3>
@@ -414,9 +407,7 @@ export function AddFilterSheet({
                           aria-hidden="true"
                           className={`grid size-7 flex-none place-items-center rounded-full ${on ? 'bg-grass text-chalk' : 'border border-chalk/50'}`}
                         >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                            <path d={on ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 5v14M5 12h14'} />
-                          </svg>
+                          {on ? <CheckIcon /> : <PlusIcon />}
                         </span>
                       </button>
                     </li>
@@ -427,11 +418,11 @@ export function AddFilterSheet({
           )
         })}
       </div>
-      <div className="flex flex-none items-center gap-3 border-t border-chalk/20 bg-[#0f3d21] px-4 pt-3 pb-4">
+      <div className="flex flex-none items-center gap-3 border-t border-chalk/20 bg-panel-foot px-4 pt-3 pb-4">
         <span className="flex-1 text-[14px] text-chalk/85">
           {added} {added === 1 ? 'filter' : 'filters'} in the panel
         </span>
-        <button type="button" onClick={onClose} className="chip h-11 rounded-[10px] bg-yellow px-6 text-[15px] font-bold text-ink">
+        <button type="button" onClick={onClose} className="btn-primary px-6">
           Done
         </button>
       </div>
@@ -462,17 +453,17 @@ export function FilterButton({
       aria-haspopup="dialog"
       aria-label={count ? `Filters, ${count} applied` : 'Filters'}
       title="Filters"
-      className={`grass-btn relative size-11 flex-none justify-center rounded-[10px] border-2 bg-grass-deep/35 p-0 sm:size-14 sm:rounded-xl ${
+      className={`grass-btn relative size-11 flex-none justify-center rounded-control border-2 bg-grass-deep/35 p-0 sm:size-14 sm:rounded-xl ${
         count ? 'border-yellow' : 'border-chalk/55'
       } ${className}`}
     >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <Icon size={20}>
         <path d="M4 6h16M7 12h10M10 18h4" />
-      </svg>
+      </Icon>
       {count > 0 && (
         <span
           aria-hidden="true"
-          className="num absolute -top-2.5 -right-2.5 h-[22px] min-w-[22px] rounded-full bg-yellow px-1.5 text-center text-[12px] leading-[22px] font-bold text-ink shadow-[0_0_0_2px_var(--color-grass)]"
+          className="badge absolute -top-2 -right-2 shadow-[0_0_0_2px_var(--color-grass)]"
         >
           {count}
         </span>
@@ -481,8 +472,9 @@ export function FilterButton({
   )
 }
 
+// The docked panel is narrow, so "Not modelled" drops to 13px there.
 const segment = (active: boolean) =>
-  `h-8 min-w-0 flex-1 whitespace-nowrap rounded-md px-2 text-[14px] font-semibold transition-colors ${
+  `h-8 min-w-0 flex-1 whitespace-nowrap rounded-md px-1.5 text-[14px] font-semibold transition-colors lg:text-[13px] ${
     active ? 'bg-yellow text-ink' : 'text-chalk hover:bg-chalk/15'
   }`
 const segmentGroup = 'flex w-full gap-0.5 rounded-lg border border-chalk/35 bg-chalk/10 p-[3px]'
@@ -602,9 +594,9 @@ function ListPicker({
       >
         {label && <span className={`min-w-0 truncate text-left text-chalk/85 ${mono ? 'font-mono text-[13px]' : ''}`}>{label}</span>}
         <span className={`ml-auto max-w-[60%] flex-none truncate text-right ${active ? 'font-semibold' : ''}`}>{summary(field, filters)}</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}>
+        <Icon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}>
           <path d="M6 9l6 6 6-6" />
-        </svg>
+        </Icon>
       </button>
       {trailing}
       </div>
@@ -664,9 +656,9 @@ function Checklist({
   const action = 'chalk-btn h-8 rounded-md px-2 text-[13px] font-semibold text-grass underline-offset-2 hover:underline'
 
   return (
-    <div role="group" aria-label={`${fieldSpec(field).label} values`} className="flex flex-col gap-1.5 rounded-xl border border-line bg-white p-2 text-ink">
+    <div role="group" aria-label={`${fieldSpec(field).label} values`} className="flex flex-col gap-1.5 rounded-xl border border-line bg-card p-2 text-ink">
       {big && (
-        <label className="flex h-9 items-center gap-2 rounded-lg border border-[#c9d6cc] px-2.5 focus-within:border-2 focus-within:border-grass focus-within:px-[9px]">
+        <label className="flex h-9 items-center gap-2 rounded-lg border border-line-strong px-2.5 focus-within:border-2 focus-within:border-grass focus-within:px-[9px]">
           <SearchIcon />
           <span className="sr-only">Search {fieldSpec(field).label.toLowerCase()}</span>
           <input
@@ -726,7 +718,7 @@ function Checklist({
           )
         })}
       </div>
-      <button type="button" onClick={onDone} className="h-9 self-end rounded-lg bg-grass px-4 text-[14px] font-semibold text-chalk">
+      <button type="button" onClick={onDone} className="btn-primary btn-green self-end">
         Done
       </button>
     </div>
@@ -763,7 +755,7 @@ function FilterRow({
       aria-label={`Remove the ${spec.label} filter`}
       className="grid size-8 flex-none place-items-center rounded-md text-chalk/80 hover:bg-chalk/15 hover:text-chalk"
     >
-      <CrossIcon size={13} />
+      <CrossIcon size={12} />
     </button>
   )
   if (spec.kind === 'text') {
@@ -973,7 +965,7 @@ function RangeRow({
           ref={menuRef}
           role="menu"
           aria-label="Compare"
-          className="fixed z-[80] flex w-[190px] flex-col rounded-lg border border-line bg-white p-1 text-ink shadow-[0_12px_32px_rgba(6,20,11,0.35)]"
+          className="fixed z-[80] flex w-[190px] flex-col rounded-lg border border-line bg-card p-1 text-ink shadow-popover"
           style={{ top: menuAt.top, left: menuAt.left }}
           onKeyDown={(e) => {
             if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
@@ -998,7 +990,7 @@ function RangeRow({
               }}
               className={`chalk-btn flex h-8 items-center gap-2.5 rounded-md px-2 text-left text-[14px] ${m.op === op ? 'bg-yellow-soft font-semibold' : ''}`}
             >
-              <span aria-hidden="true" className="w-5 text-center text-[16px] font-bold">
+              <span aria-hidden="true" className="w-5 text-center text-[15px] font-bold">
                 {m.symbol}
               </span>
               {m.label}
@@ -1007,23 +999,6 @@ function RangeRow({
         </div>
       )}
     </>
-  )
-}
-
-function SearchIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-      <circle cx="11" cy="11" r="7" />
-      <path d="M20 20l-4-4" />
-    </svg>
-  )
-}
-
-function CrossIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
   )
 }
 
@@ -1043,15 +1018,9 @@ function ShotSetControl({ filters, onChange }: { filters: Filter[]; onChange: (n
     onChange(next)
   }
 
-  const segment = (active: boolean) =>
-    `h-8 min-w-0 flex-1 whitespace-nowrap rounded-md px-2 text-[14px] font-semibold transition-colors ${
-      active ? 'bg-yellow text-ink' : 'text-chalk hover:bg-chalk/15'
-    }`
-  const group = 'flex w-full gap-0.5 rounded-lg border border-chalk/35 bg-chalk/10 p-[3px]'
-
   return (
     <>
-      <div role="group" aria-label="Which shots to show" className={group}>
+      <div role="group" aria-label="Which shots to show" className={segmentGroup}>
         {(
           [
             ['all', 'All shots', () => setModelled(null)],
@@ -1066,7 +1035,7 @@ function ShotSetControl({ filters, onChange }: { filters: Filter[]; onChange: (n
       </div>
 
       {hasPredictions && current === 'true' && (
-        <div role="group" aria-label="Training or test shots" className={group}>
+        <div role="group" aria-label="Training or test shots" className={segmentGroup}>
           {(
             [
               [undefined, 'Both'],
@@ -1160,11 +1129,8 @@ function SearchBox({
   return (
     <div ref={boxRef} className="relative z-[3] w-full">
       <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-chalk/35 bg-chalk/10 px-3 text-chalk focus-within:border-2 focus-within:border-yellow focus-within:px-[11px]">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-4-4" />
-        </svg>
-        <span className="sr-only">Search a team, player or competition</span>
+        <SearchIcon />
+        <span className="sr-only">Search for a team, player or competition</span>
         <input
           ref={inputRef}
           type="search"
@@ -1203,7 +1169,7 @@ function SearchBox({
               choose(found[active]!)
             }
           }}
-          placeholder="Search a team, player or competition"
+          placeholder="Team, player or competition"
           className="on-grass min-w-0 flex-1 border-0 bg-transparent text-[14px] text-chalk outline-none"
         />
         {value && (
@@ -1229,7 +1195,7 @@ function SearchBox({
           // Fixed to the screen, not the panel, so the panel's scrolling edge
           // never cuts it off.
           style={at ? { top: at.top, left: at.left } : undefined}
-          className="fixed z-[80] m-0 w-[min(340px,calc(100vw-32px))] list-none overflow-hidden rounded-xl border border-line bg-white p-1.5 text-ink shadow-[0_16px_40px_rgba(6,20,11,0.35)]"
+          className="fixed z-[80] m-0 w-[min(340px,calc(100vw-32px))] list-none overflow-hidden rounded-xl border border-line bg-card p-1.5 text-ink shadow-popover"
         >
           {found.map((s, i) => (
             <li

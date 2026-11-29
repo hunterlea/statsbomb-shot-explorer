@@ -338,7 +338,7 @@ function Totals({ summary, overall, filtered }: { summary: Totals; overall: Tota
       <div className="flex min-w-0 flex-col justify-center border-r-2 border-chalk/25 px-2 py-1.5 sm:gap-1 sm:px-[18px] sm:py-2">
         <dt className="text-[12px] whitespace-nowrap text-chalk/85 sm:text-[14px]">Converted</dt>
         <dd className="m-0 flex items-center gap-2">
-          <span className="font-display text-[22px] leading-[1.05] font-bold sm:text-[30px]">{summary.conversion.toFixed(1)}%</span>
+          <span className="font-display text-[20px] leading-[1.05] font-bold sm:text-[30px]">{summary.conversion.toFixed(1)}%</span>
           <span aria-hidden="true" className="relative hidden h-2 w-14 overflow-hidden rounded-full bg-chalk/25 sm:block">
             <span className="absolute inset-y-0 left-0 bg-yellow" style={{ width: `${Math.min(100, summary.conversion)}%` }} />
             {filtered && (
@@ -405,7 +405,7 @@ function Stat({
       }`}
     >
       <dt className={`text-[12px] whitespace-nowrap sm:text-[14px] ${yellow ? 'text-yellow-ink' : 'text-chalk/85'}`}>{label}</dt>
-      <dd className={`m-0 font-display text-[22px] leading-[1.05] font-bold sm:text-[30px] ${yellow ? 'text-ink' : ''}`}>{value}</dd>
+      <dd className={`m-0 font-display text-[20px] leading-[1.05] font-bold sm:text-[30px] ${yellow ? 'text-ink' : ''}`}>{value}</dd>
       <span
         className={`truncate text-[12px] sm:text-[14px] ${yellow ? 'text-yellow-ink' : highlightSub ? 'font-semibold text-yellow' : 'text-chalk/85'}`}
       >

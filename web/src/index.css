@@ -10,6 +10,14 @@
  *
  * Type: Barlow for text, Barlow Condensed for headings and big numbers, and a
  * plain monospace for feature names, which are code identifiers.
+ *
+ * Type scale. Text: 12, 13, 14, 15px. Headings and big numbers: 20, 24, 30,
+ * and 52px for the shot's outcome (40px on phones). Every sheet and drawer
+ * title is 24px. Section labels are 13px semibold, never uppercase.
+ *
+ * Icons are drawn on a 24px grid at 12, 16 or 20px with round caps and joins;
+ * <Icon> in components/icons.tsx scales the stroke so they all look the same
+ * weight.
  */
 
 @theme {
@@ -26,7 +34,22 @@
   --color-yellow: #ffd23f;
   --color-yellow-soft: #fff4c7;
   --color-yellow-ink: #5c4400;
+  --color-yellow-deep: #e0a800;
   --color-keeper: #ff8a3d;
+  /* Lines a little stronger than --color-line: input borders, handles. */
+  --color-line-strong: #c9d6cc;
+  /* Cards that sit on the chalk sheet. */
+  --color-card: #ffffff;
+  /* The filter drawer and its footer, over the dimmed page. */
+  --color-panel: #17592f;
+  --color-panel-foot: #0f3d21;
+  --radius-control: 10px;
+  /* Every shadow is deep grass, never pure black. */
+  --shadow-raised: 0 1px 2px rgba(6, 20, 11, 0.12);
+  --shadow-popover: 0 16px 40px rgba(6, 20, 11, 0.35);
+  --shadow-sheet-left: 12px 0 40px rgba(6, 20, 11, 0.45);
+  --shadow-sheet-right: -12px 0 40px rgba(6, 20, 11, 0.3);
+  --shadow-sheet-up: 0 -12px 32px rgba(6, 20, 11, 0.35);
   --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Barlow Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -68,7 +91,7 @@
   }
 
   input::placeholder {
-    color: #5b6f61;
+    color: var(--color-muted);
   }
 
   /* The search box draws its own clear button. */
@@ -101,7 +124,53 @@
   }
 
   .chalk-btn:hover {
-    background-color: #eef3ea;
+    background-color: var(--color-rule);
+  }
+
+  /* The main action. Yellow on the grass; add .btn-green on chalk. */
+  .btn-primary {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-control bg-yellow px-5 text-[15px] font-bold text-ink;
+  }
+
+  .btn-primary.btn-green {
+    @apply bg-grass text-chalk;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(0.96);
+  }
+
+  .btn-primary.btn-green:hover {
+    filter: brightness(1.12);
+  }
+
+  /* Text buttons such as "Clear all". */
+  .link-btn {
+    @apply h-11 flex-none px-2 text-[14px] underline underline-offset-[3px] disabled:opacity-40;
+  }
+
+  /* Square icon buttons: close, minimise, previous and next. On chalk by
+     default; add .on-grass on the grass and in the drawer. */
+  .icon-btn {
+    @apply grid size-11 flex-none place-items-center rounded-control text-ink transition-colors;
+  }
+
+  .icon-btn:hover {
+    background-color: var(--color-rule);
+  }
+
+  .icon-btn.on-grass {
+    @apply text-chalk;
+  }
+
+  .icon-btn.on-grass:hover {
+    background-color: rgba(246, 248, 241, 0.15);
+  }
+
+  /* Counts: applied filters, added filters. */
+  .badge {
+    @apply inline-block h-5 min-w-5 rounded-full bg-yellow px-1.5 text-center text-[12px] leading-5 font-bold text-ink;
+    font-variant-numeric: tabular-nums;
   }
 
   .chip:hover {
@@ -111,6 +180,9 @@
   .grass-btn:focus-visible,
   .chip:focus-visible,
   .chalk-btn:focus-visible,
+  .btn-primary:focus-visible,
+  .link-btn:focus-visible,
+  .icon-btn:focus-visible,
   canvas:focus-visible {
     outline: 3px solid var(--color-yellow);
     outline-offset: 2px;

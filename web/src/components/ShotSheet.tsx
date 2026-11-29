@@ -18,6 +18,7 @@ import { hasPredictions } from '../db/duck'
 import { playersInShot, predictionFor, prettyName } from '../queries'
 import type { Player, Shot } from '../types'
 import { FreezeFrame, FreezeFrameKey, frameAspect } from './FreezeFrame'
+import { Icon } from './icons'
 import { ballEndOf, ballFlight, speedKmh, YARD } from './ballFlight'
 import { BallStats, GoalMouth } from './GoalMouth'
 import { useIsPhone } from '../useIsPhone'
@@ -215,7 +216,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
           className={`slide relative flex h-full flex-col bg-chalk text-ink ${
             phone
               ? 'w-full overflow-hidden'
-              : 'sheet w-[min(1280px,100%)] overflow-hidden shadow-[-12px_0_32px_rgba(0,0,0,0.25)]'
+              : 'sheet w-[min(1280px,100%)] overflow-hidden shadow-sheet-right'
           }`}
           style={{ transform: minimised ? (phone ? 'translateY(105%)' : 'translateX(105%)') : 'none' }}
         >
@@ -252,7 +253,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
                   <h2 className="m-0 font-display text-[40px] leading-none font-bold md:text-[52px]">{shot.outcome}</h2>
                   <span className="inline-flex items-baseline gap-1.5" title="StatsBomb's own xG for this shot">
                     <span className="text-[12px] font-semibold text-ink-soft">StatsBomb xG</span>
-                    <span className="num font-display text-[17px] leading-none font-bold md:text-[19px]">
+                    <span className="num font-display text-[20px] leading-none font-bold">
                       {shot.statsbomb_xg != null ? shot.statsbomb_xg.toFixed(XG_DIGITS) : MISSING}
                     </span>
                   </span>
@@ -293,9 +294,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
                       setPushed(null)
                       asideRef.current?.scrollTo({ top: 0 })
                     }}
-                    className={`rounded-md px-5 py-[7px] text-[14px] font-semibold ${
-                      page === p ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-ink-soft'
-                    }`}
+                    className={`px-5 ${chalkTab(page === p)}`}
                   >
                     {label}
                   </button>
@@ -361,15 +360,15 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
           type="button"
           onClick={onRestore}
           aria-label={`Analyse shot: reopen the panel for ${shot.player_name}'s shot`}
-          className={`tab fixed top-1/2 right-0 z-[55] flex min-h-[230px] w-14 -translate-y-1/2 flex-col items-center justify-center gap-3.5 rounded-l-[14px] border-0 py-4 text-ink shadow-[-6px_0_20px_rgba(6,20,11,0.3)] ${
+          className={`tab fixed top-1/2 right-0 z-[55] flex min-h-[230px] w-14 -translate-y-1/2 flex-col items-center justify-center gap-3.5 rounded-l-xl border-0 py-4 text-ink shadow-sheet-right ${
             goal ? '' : 'miss'
           }`}
           style={{ background: goal ? 'var(--color-yellow)' : 'var(--color-chalk)' }}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <Icon size={20}>
             <path d="M15 6l-6 6 6 6" />
-          </svg>
-          <span className="rotate-180 font-display text-[22px] font-bold tracking-[0.04em] whitespace-nowrap uppercase [writing-mode:vertical-rl]">
+          </Icon>
+          <span className="rotate-180 font-display text-[24px] font-bold whitespace-nowrap [writing-mode:vertical-rl]">
             Analyse shot
           </span>
         </button>
@@ -378,6 +377,10 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
   )
 }
 
+/** One tab in a switch on the chalk sheet: Shot or Models, freeze frame, features or data. */
+const chalkTab = (active: boolean) =>
+  `h-9 rounded-md text-[14px] font-semibold ${active ? 'bg-card text-ink shadow-raised' : 'text-ink-soft'}`
+
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
@@ -385,11 +388,9 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="chalk-btn grid size-10 shrink-0 place-items-center bg-transparent"
+      className="icon-btn"
     >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {children}
-      </svg>
+      <Icon size={20}>{children}</Icon>
     </button>
   )
 }
@@ -427,8 +428,8 @@ function ShotDetails({
   ]
   const cell = 'flex min-h-11 items-center justify-between gap-3 border-b border-rule px-3.5 py-2'
   return (
-    <section aria-label="Shot details" className="overflow-hidden rounded-[10px] border border-line bg-white">
-      <div className="border-b border-line px-3.5 py-2.5 font-display text-[19px] font-bold">Shot details</div>
+    <section aria-label="Shot details" className="overflow-hidden rounded-control border border-line bg-card">
+      <div className="border-b border-line px-3.5 py-2.5 font-display text-[20px] font-bold">Shot details</div>
       <div
         className={
           oneColumn
@@ -452,19 +453,9 @@ function ShotDetails({
               <span className="text-[13px] text-muted">{c.label}</span>
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate text-[14px] font-semibold">{c.shown}</span>
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill={on ? 'currentColor' : 'none'}
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className={`shrink-0 ${on ? 'text-ink' : 'text-muted'}`}
-                >
+                <Icon size={16} solid={on} className={`shrink-0 ${on ? 'text-ink' : 'text-muted'}`}>
                   <path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" />
-                </svg>
+                </Icon>
               </span>
             </button>
           )
@@ -501,7 +492,7 @@ function ShotData({ row, shot }: { row: Record<string, unknown>; shot: Shot }) {
   return (
     <dl
       aria-label="Shot data"
-      className="m-0 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-6 gap-y-0 overflow-hidden rounded-xl border border-line bg-white p-1"
+      className="m-0 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-6 gap-y-0 overflow-hidden rounded-xl border border-line bg-card p-1"
     >
       {fields.map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-3 border-b border-rule px-3 py-2.5 last:border-b-0">
@@ -627,9 +618,7 @@ function PitchPart({
                   type="button"
                   aria-pressed={withFrame === on}
                   onClick={() => onWithFrame(on)}
-                  className={`rounded-md px-3 py-[6px] text-[13px] font-semibold ${
-                    withFrame === on ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-ink-soft'
-                  }`}
+                  className={`px-4 ${chalkTab(withFrame === on)}`}
                 >
                   {label}
                 </button>
@@ -644,7 +633,7 @@ function PitchPart({
                     aria-pressed={layers[l]}
                     onClick={() => onToggleLayer(l)}
                     className={`inline-flex h-[32px] items-center rounded-full border px-3 text-[13px] font-semibold transition-colors ${
-                      layers[l] ? 'border-ink bg-ink text-chalk' : 'border-line bg-white text-ink-soft hover:border-ink/40'
+                      layers[l] ? 'border-ink bg-ink text-chalk' : 'border-line bg-card text-ink-soft hover:border-ink/40'
                     }`}
                   >
                     {label}
@@ -694,10 +683,10 @@ function FeaturePanel({
       role="region"
       aria-label="Model features for this shot"
       tabIndex={0}
-      className={`flex flex-col rounded-[10px] border border-line bg-white ${className}`}
+      className={`flex flex-col rounded-control border border-line bg-card ${className}`}
     >
-      <div className="sticky top-0 z-[2] flex flex-col gap-0.5 border-b border-line bg-white px-3.5 py-2.5">
-        <span className="font-display text-[19px] font-bold">{model.id}</span>
+      <div className="sticky top-0 z-[2] flex flex-col gap-0.5 border-b border-line bg-card px-3.5 py-2.5">
+        <span className="font-display text-[20px] font-bold">{model.id}</span>
         <span className="text-[12px] text-muted">
           {model.name}: {featureCount(model)} features
         </span>
@@ -746,10 +735,10 @@ function FeatureGroup({
   return (
     <div className="flex flex-col" style={{ opacity: used ? 1 : 0.5 }}>
       <div
-        className="sticky z-[1] flex items-center gap-2 bg-white px-3.5 pt-2.5 pb-1.5"
+        className="sticky z-[1] flex items-center gap-2 bg-card px-3.5 pt-2.5 pb-1.5"
         style={{ top: stickyTop, borderLeft: `4px solid ${g.colour}` }}
       >
-        <span className="font-display text-[17px] font-bold">{g.label}</span>
+        <span className="font-display text-[20px] font-bold">{g.label}</span>
         <span className="text-[12px] text-muted">
           {used ? `${g.features.length} features${g.usesFreezeFrame ? ', freeze frame' : ''}` : 'not used by this model'}
         </span>
@@ -781,19 +770,9 @@ function FeatureGroup({
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="num text-[13px] font-semibold whitespace-nowrap">{value}</span>
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill={filtering ? 'currentColor' : 'none'}
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                      className={`shrink-0 ${filtering ? 'text-ink' : 'text-faint group-hover/f:text-muted'}`}
-                    >
+                    <Icon size={12} solid={filtering} className={`shrink-0 ${filtering ? 'text-ink' : 'text-faint group-hover/f:text-muted'}`}>
                       <path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" />
-                    </svg>
+                    </Icon>
                   </span>
                 </button>
               )
@@ -807,13 +786,13 @@ function FeatureGroup({
                 onClick={() => layer && onToggleLayer(layer)}
                 title={layer ? `${f.description} Drawn on the freeze frame: click to switch it.` : f.description}
                 className="my-px flex items-center justify-between gap-2.5 rounded-md border px-2 py-[5px] text-left text-ink"
-                style={{ borderColor: on ? 'var(--color-yellow)' : 'transparent', background: on ? '#fff9df' : 'transparent' }}
+                style={{ borderColor: on ? 'var(--color-yellow)' : 'transparent', background: on ? 'var(--color-yellow-soft)' : 'transparent' }}
               >
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span
                     aria-hidden="true"
                     className="size-2 shrink-0 rounded-full"
-                    style={{ background: layer ? (on ? 'var(--color-yellow)' : '#f1e3a3') : 'transparent' }}
+                    style={{ background: layer ? (on ? 'var(--color-yellow)' : 'color-mix(in srgb, var(--color-yellow) 40%, var(--color-card))') : 'transparent' }}
                   />
                   <span className="truncate font-mono text-[12px]">{f.name}</span>
                 </span>
@@ -856,7 +835,7 @@ function ModelList({
 
   return (
     <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5">
-      <span className="font-display text-[22px] font-bold">xG by model</span>
+      <span className="font-display text-[20px] font-bold">xG by model</span>
 
       <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[12px] text-ink-soft">
         {GROUP_ORDER.map((g) => (
@@ -869,7 +848,7 @@ function ModelList({
       </div>
 
       {!anyLoaded && (
-        <p className="m-0 rounded-lg border border-dashed border-[#c9d6cc] bg-yellow-soft/60 px-3 py-2 text-[13px] leading-snug text-yellow-ink">
+        <p className="m-0 rounded-lg border border-dashed border-line-strong bg-yellow-soft/60 px-3 py-2 text-[13px] leading-snug text-yellow-ink">
           {hasPredictions ? (
             <>
               <strong>No model xG.</strong> This shot isn't in the modelling set
@@ -902,7 +881,7 @@ function ModelList({
           sub="Benchmark, method not published"
           value={shot.statsbomb_xg}
           goal={goal}
-          segments={[{ flex: 1, bg: 'repeating-linear-gradient(90deg,#c9d6cc 0 4px,transparent 4px 8px)' }]}
+          segments={[{ flex: 1, bg: 'repeating-linear-gradient(90deg,var(--color-line-strong) 0 4px,transparent 4px 8px)' }]}
         />
       </div>
 
@@ -972,9 +951,9 @@ function XgRow({
       </span>
       {chevron && (
         <span aria-hidden="true" className="row-span-3 grid place-items-center self-center text-muted">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <Icon size={20}>
             <path d="M9 6l6 6-6 6" />
-          </svg>
+          </Icon>
         </span>
       )}
       <span aria-hidden="true" className="col-span-2 flex h-1.5 gap-0.5">
@@ -986,7 +965,7 @@ function XgRow({
         aria-hidden="true"
         className="relative col-span-2 h-2 rounded-full"
         style={{
-          background: has ? '#dfe7e1' : 'repeating-linear-gradient(90deg,#dfe7e1 0 6px,transparent 6px 10px)',
+          background: has ? 'var(--color-line)' : 'repeating-linear-gradient(90deg,var(--color-line) 0 6px,transparent 6px 10px)',
         }}
       >
         {has && (
@@ -1002,7 +981,7 @@ function XgRow({
           </>
         )}
         <span
-          className="absolute -top-1 -bottom-1 -ml-[1.5px] w-[3px] rounded-[2px] bg-[#e0a800]"
+          className="absolute -top-1 -bottom-1 -ml-[1.5px] w-[3px] rounded-[2px] bg-yellow-deep"
           style={{ left: goal ? '100%' : '0%' }}
         />
       </span>
@@ -1026,7 +1005,7 @@ function XgRow({
       aria-pressed={chevron ? undefined : selected}
       aria-label={chevron ? `${label}, xG ${has ? value.toFixed(XG_DIGITS) : 'not available'}. Show its features` : undefined}
       className={cls}
-      style={{ background: selected ? '#ffffff' : 'transparent', borderColor: selected ? 'var(--color-ink)' : '#dfe7e1' }}
+      style={{ background: selected ? 'var(--color-card)' : 'transparent', borderColor: selected ? 'var(--color-ink)' : 'var(--color-line)' }}
     >
       {body}
     </button>
@@ -1038,7 +1017,7 @@ function TopBar({ title, button }: { title: string; button: React.ReactNode }) {
   return (
     <div className="flex flex-none items-center gap-1 border-b-[3px] border-yellow bg-chalk p-1 text-ink">
       {button}
-      <span className="min-w-0 flex-1 truncate font-display text-[22px] font-bold">{title}</span>
+      <span className="min-w-0 flex-1 truncate font-display text-[24px] font-bold">{title}</span>
     </div>
   )
 }
@@ -1081,11 +1060,11 @@ function PushedModel({
             type="button"
             onClick={onBack}
             aria-label="Back to the shot"
-            className="chalk-btn grid size-11 shrink-0 place-items-center rounded-[10px] bg-transparent"
+            className="icon-btn"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <Icon size={20}>
               <path d="M15 6l-6 6 6 6" />
-            </svg>
+            </Icon>
           </button>
         }
       />
@@ -1093,7 +1072,7 @@ function PushedModel({
         <div className="flex flex-col gap-2.5 border-b border-line px-4 py-3">
           <div className="flex items-end justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="font-display text-[26px] leading-none font-bold">{model.id}</span>
+              <span className="font-display text-[24px] leading-none font-bold">{model.id}</span>
               <span className="text-[13px] text-muted">
                 {model.name}: {featureCount(model)} features · {shot.player_name}, {shot.minute}'
               </span>
@@ -1115,9 +1094,7 @@ function PushedModel({
                 role="tab"
                 aria-selected={view === v}
                 onClick={() => onView(v)}
-                className={`h-9 flex-1 rounded-md text-[14px] font-semibold ${
-                  view === v ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-ink-soft'
-                }`}
+                className={`flex-1 ${chalkTab(view === v)}`}
               >
                 {label}
               </button>
@@ -1126,7 +1103,7 @@ function PushedModel({
         </div>
         <div className="px-4 pt-3 pb-6">
           {view === 'features' ? (
-            <div className="overflow-hidden rounded-[10px] border border-line bg-white">
+            <div className="overflow-hidden rounded-control border border-line bg-card">
               {GROUP_ORDER.map((gid) => (
                 <FeatureGroup
                   key={gid}
@@ -1158,15 +1135,15 @@ function NearbyStepper({ nearby, phone }: { nearby: Nearby; phone: boolean }) {
       type="button"
       onClick={() => nearby.onStep(delta)}
       aria-label={label}
-      className="chip grid size-11 flex-none place-items-center rounded-[10px] border border-ink/25 bg-white/70 text-ink"
+      className="icon-btn border border-ink/25 bg-card/70"
     >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <Icon size={20}>
         <path d={d} />
-      </svg>
+      </Icon>
     </button>
   )
   return (
-    <div role="group" aria-label="Nearby shots" className="flex items-center gap-2.5 rounded-xl bg-white/45 px-2.5 py-2">
+    <div role="group" aria-label="Nearby shots" className="flex items-center gap-2.5 rounded-xl bg-card/45 px-2.5 py-2">
       {button(-1, 'Previous nearby shot', 'M15 6l-6 6 6 6')}
       <div className={`flex min-w-0 flex-1 flex-col gap-1 ${phone ? 'items-center' : 'items-start'}`}>
         <span aria-live="polite" className="text-[14px] font-semibold">
@@ -1180,7 +1157,7 @@ function NearbyStepper({ nearby, phone }: { nearby: Nearby; phone: boolean }) {
                 className="h-2 rounded-full"
                 style={{
                   width: i === nearby.index ? 18 : 8,
-                  background: i === nearby.index ? 'var(--color-ink)' : g ? '#e0a800' : 'rgba(18,58,36,0.25)',
+                  background: i === nearby.index ? 'var(--color-ink)' : g ? 'var(--color-yellow-deep)' : 'rgba(18,58,36,0.25)',
                 }}
               />
             ))}

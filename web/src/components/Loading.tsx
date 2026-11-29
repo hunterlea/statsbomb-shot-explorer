@@ -3,6 +3,8 @@
  * ball rolling towards goal, and each step in plain words.
  */
 
+import { CheckIcon } from './icons'
+
 export type Stage = 'engine' | 'data' | 'filters'
 
 const STEPS: { stage: Stage; label: string }[] = [
@@ -34,7 +36,7 @@ export function Loading({ stage }: { stage: Stage }) {
           </svg>
 
           <div className="flex flex-col gap-1.5">
-            <h1 className="m-0 font-display text-[28px] leading-tight font-bold">Setting up the shot map</h1>
+            <h1 className="m-0 font-display text-[30px] leading-tight font-bold">Setting up the shot map</h1>
             <p className="m-0 text-[15px] text-chalk/85">Over 100,000 shots from StatsBomb's open data</p>
           </div>
 
@@ -55,9 +57,7 @@ export function Loading({ stage }: { stage: Stage }) {
                       }`}
                     >
                       {done && (
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M5 12.5l4.5 4.5L19 7.5" />
-                        </svg>
+                        <CheckIcon size={12} />
                       )}
                       {now && <span className="loading-dot size-2 rounded-full bg-yellow" />}
                     </span>
@@ -82,18 +82,18 @@ export function LoadError({ message }: { message: string }) {
       <Masthead />
       <main className="grid flex-1 place-items-center px-6 py-10">
         <div role="alert" className="flex w-full max-w-[520px] flex-col gap-3">
-          <h1 className="m-0 font-display text-[28px] font-bold">The shots didn't load</h1>
+          <h1 className="m-0 font-display text-[30px] font-bold">The shots didn't load</h1>
           <p className="m-0 text-[15px] text-chalk/90">Try reloading the page. If it keeps happening, the details below say what went wrong.</p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="chip h-11 self-start rounded-[10px] bg-yellow px-5 text-[15px] font-bold text-ink"
+            className="btn-primary self-start"
           >
             Reload
           </button>
           <details className="text-[13px] text-chalk/85">
             <summary className="cursor-pointer">Details</summary>
-            <pre className="mt-2 overflow-auto rounded-lg bg-grass-deep p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-chalk">
+            <pre className="mt-2 overflow-auto rounded-lg bg-grass-deep p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-chalk">
               {message}
             </pre>
           </details>
@@ -109,7 +109,7 @@ export function Masthead() {
     <header className="sticky top-0 z-20 border-b-[3px] border-yellow bg-chalk text-ink">
       <div className="mx-auto flex max-w-[1600px] items-center gap-2.5 px-[clamp(16px,3vw,40px)] py-2.5">
         <Logo size={30} />
-        <span className="font-display text-[22px] font-bold tracking-[0.01em]">xG Shot Explorer</span>
+        <span className="font-display text-[24px] font-bold tracking-[0.01em]">xG Shot Explorer</span>
         <span className="hidden text-[13px] text-muted sm:inline">Built on StatsBomb open data</span>
       </div>
     </header>

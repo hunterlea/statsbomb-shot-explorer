@@ -10,6 +10,8 @@
  * "Coming soon" have no target yet.
  */
 
+import { Icon } from './icons'
+
 /** When the data was downloaded from StatsBomb's open-data repository. */
 const DATA_DATE = '[DATA DATE]'
 
@@ -134,7 +136,7 @@ export function Footer() {
 function Column({ title, links }: { title: string; links: FooterLink[] }) {
   return (
     <nav aria-label={title} className="flex min-w-0 flex-col gap-1.5">
-      <h2 className="m-0 text-[12px] font-bold tracking-[0.08em] text-muted uppercase">{title}</h2>
+      <h2 className="m-0 text-[13px] font-semibold text-muted">{title}</h2>
       <ul className="m-0 list-none p-0">
         {links.map((l) => (
           <li key={l.text}>
@@ -152,10 +154,9 @@ function LinkRow({ link }: { link: FooterLink }) {
       <span className="mt-0.5 text-grass">{link.icon}</span>
       <span className="min-w-0">
         <span className="inline-flex flex-wrap items-center gap-1.5">
-          {link.text}
-          {link.href && link.external && <ExternalIcon />}
+          {link.href && link.external ? <WithExternalIcon text={link.text} /> : link.text}
           {!link.href && (
-            <span className="rounded-full bg-yellow-soft px-2 py-px text-[11px] font-bold tracking-[0.02em] text-yellow-ink">
+            <span className="rounded-full bg-yellow-soft px-2 py-px text-[12px] font-bold text-yellow-ink">
               Coming soon
             </span>
           )}
@@ -179,30 +180,21 @@ function LinkRow({ link }: { link: FooterLink }) {
   )
 }
 
-function Icon({ children, fill }: { children: React.ReactNode; fill?: boolean }) {
+/** The text with the external-link icon glued to its last word, so the icon never wraps onto a line of its own. */
+function WithExternalIcon({ text }: { text: string }) {
+  const cut = text.lastIndexOf(' ')
   return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill={fill ? 'currentColor' : 'none'}
-      stroke={fill ? 'none' : 'currentColor'}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="flex-none"
-    >
-      {children}
-    </svg>
-  )
-}
-
-function ExternalIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
-      <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-    </svg>
+    <span>
+      {cut >= 0 ? text.slice(0, cut + 1) : ''}
+      <span className="whitespace-nowrap">
+        {text.slice(cut + 1)}
+        <span className="ml-1.5 inline-block align-[-1px]">
+          <Icon size={12}>
+            <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+          </Icon>
+        </span>
+      </span>
+    </span>
   )
 }
 

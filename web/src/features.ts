@@ -70,7 +70,7 @@ export const GROUPS: Record<GroupId, Group> = {
   S: {
     id: 'S',
     label: 'S Standard',
-    colour: '#123a24',
+    colour: 'var(--color-ink)',
     usesFreezeFrame: false,
     features: [
       {
@@ -152,7 +152,7 @@ export const GROUPS: Record<GroupId, Group> = {
   F: {
     id: 'F',
     label: 'F Core freeze frame',
-    colour: '#ffd23f',
+    colour: 'var(--color-yellow)',
     usesFreezeFrame: true,
     features: [
       { name: 'DistToKeeper', description: 'How far the keeper is from the centre of the goal.', digits: 1, unit: 'yd' },
