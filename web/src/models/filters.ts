@@ -402,6 +402,20 @@ export function removeFilter(draft: Filter[], id: string): Filter[] {
 }
 
 /**
+ * The two ends of a range: a number, null for an empty box, or undefined for
+ * something that is not a number.
+ */
+function rangeBounds(filter: Filter): [number | null | undefined, number | null | undefined] {
+  const read = (text: string | undefined) => {
+    const t = (text ?? '').trim()
+    if (!t) return null
+    const n = Number(t)
+    return Number.isNaN(n) ? undefined : n
+  }
+  return [read(filter.value), read(filter.value2)]
+}
+
+/**
  * Turn one filter into SQL.
  *
  * Returns null if the filter is incomplete, so a half-typed filter never
@@ -425,6 +439,19 @@ export function filterToSql(filter: Filter): string | null {
     // there means a recorded no.
     if (isFeatureKey(filter.field)) return `${spec.column} = ${value === 'true' ? 'TRUE' : 'FALSE'}`
     return `${spec.column} ${value === 'true' ? 'IS TRUE' : 'IS NOT TRUE'}`
+  }
+
+  // A range with one box left empty is open at that end: the empty box means
+  // "no limit", as its placeholder suggests.
+  if (filter.operator === 'between' || filter.operator === 'notBetween') {
+    const [lo, hi] = rangeBounds(filter)
+    if (lo === undefined || hi === undefined || (lo === null && hi === null)) return null
+    const not = filter.operator === 'notBetween'
+    if (lo !== null && hi !== null) {
+      return `${spec.column} ${not ? 'NOT BETWEEN' : 'BETWEEN'} ${Math.min(lo, hi)} AND ${Math.max(lo, hi)}`
+    }
+    if (lo !== null) return `${spec.column} ${not ? '<' : '>='} ${lo}`
+    return `${spec.column} ${not ? '>' : '<='} ${hi}`
   }
 
   if (!value) return null
@@ -453,16 +480,6 @@ export function filterToSql(filter: Filter): string | null {
       const n = Number(value)
       if (Number.isNaN(n)) return null
       return `${spec.column} ${filter.operator} ${n}`
-    }
-    case 'notBetween':
-    case 'between': {
-      // Number('') is 0, so a blank upper bound has to be caught first.
-      const hiText = (filter.value2 ?? '').trim()
-      if (!hiText) return null
-      const lo = Number(value)
-      const hi = Number(hiText)
-      if (Number.isNaN(lo) || Number.isNaN(hi)) return null
-      return `${spec.column} ${filter.operator === 'notBetween' ? 'NOT BETWEEN' : 'BETWEEN'} ${Math.min(lo, hi)} AND ${Math.max(lo, hi)}`
     }
     default:
       return null
@@ -641,9 +658,14 @@ export function chipValue(filter: Filter): string {
     case 'is':
       return filter.value === 'true' ? 'Yes' : 'No'
     case 'between':
-      return `${v} to ${displayValue(filter.value2 ?? '')}${unit}`
-    case 'notBetween':
-      return `not ${v} to ${displayValue(filter.value2 ?? '')}${unit}`
+    case 'notBetween': {
+      const [lo, hi] = rangeBounds(filter)
+      const not = filter.operator === 'notBetween'
+      const h = displayValue(filter.value2 ?? '')
+      if (lo !== null && hi === null) return not ? `under ${v}${unit}` : `at least ${v}${unit}`
+      if (lo === null && hi !== null) return not ? `over ${h}${unit}` : `at most ${h}${unit}`
+      return `${not ? 'not ' : ''}${v} to ${h}${unit}`
+    }
     case '>=':
       return `at least ${v}${unit}`
     case '<=':
