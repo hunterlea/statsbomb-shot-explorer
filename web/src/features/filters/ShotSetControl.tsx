@@ -1,6 +1,18 @@
 import { filterOnField, setFieldFilter, type Filter } from '@/domain/filters'
 import { hasPredictions } from '@/data/duck'
-import { segment, segmentGroup } from './constants'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+
+const SHOT_SETS = [
+  ['all', 'All shots'],
+  ['true', 'Modelled'],
+  ['false', 'Not modelled'],
+] as const
+
+const SPLITS = [
+  ['all', 'All'],
+  ['train', 'Training'],
+  ['test', 'Test'],
+] as const
 
 export function ShotSetControl({ filters, onChange }: { filters: Filter[]; onChange: (next: Filter[]) => void }) {
   const modelled = filterOnField(filters, 'inModelSet')?.value
@@ -16,40 +28,24 @@ export function ShotSetControl({ filters, onChange }: { filters: Filter[]; onCha
 
   return (
     <>
-      <div role="group" aria-label="Which shots to show" className={segmentGroup}>
-        {(
-          [
-            ['all', 'All shots', () => setModelled(null)],
-            ['true', 'Modelled', () => setModelled('true')],
-            ['false', 'Not modelled', () => setModelled('false')],
-          ] as const
-        ).map(([v, label, go]) => (
-          <button key={v} type="button" aria-pressed={current === v} onClick={go} className={segment(current === v)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        label="Which shots to show"
+        kind="toggle"
+        tone="dark"
+        options={SHOT_SETS}
+        value={current}
+        onChange={(v) => setModelled(v === 'all' ? null : v)}
+      />
 
       {hasPredictions && current === 'true' && (
-        <div role="group" aria-label="Training or test shots" className={segmentGroup}>
-          {(
-            [
-              [undefined, 'All'],
-              ['train', 'Training'],
-              ['test', 'Test'],
-            ] as const
-          ).map(([v, label]) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={(split ?? undefined) === v}
-              onClick={() => onChange(setFieldFilter(filters, 'dataSplit', v ? { operator: '=', value: v } : null))}
-              className={segment((split ?? undefined) === v)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Training or test shots"
+          kind="toggle"
+          tone="dark"
+          options={SPLITS}
+          value={split === 'train' || split === 'test' ? split : 'all'}
+          onChange={(v) => onChange(setFieldFilter(filters, 'dataSplit', v === 'all' ? null : { operator: '=', value: v }))}
+        />
       )}
     </>
   )
