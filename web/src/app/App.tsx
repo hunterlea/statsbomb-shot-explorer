@@ -29,8 +29,8 @@ import '@/index.css'
 import { Totals } from '@/screens/shot-map/Totals'
 import { useUrlFilters } from '@/screens/filters/useUrlFilters'
 import { formatCount } from '@/utils/format'
-import { useShotData } from './useShotData'
-import { useShotPick } from './useShotPick'
+import { useShotData } from '../hooks/useShotData'
+import { useShotPick } from '../hooks/useShotPick'
 
 function App() {
   const { filters, setFilters } = useUrlFilters()

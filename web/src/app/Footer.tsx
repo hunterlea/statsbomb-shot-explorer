@@ -121,11 +121,6 @@ function LinkRow({ link }: { link: FooterLink }) {
           <span className={link.href ? 'underline-offset-[3px] group-hover:underline' : undefined}>
             {link.href && link.external ? <WithExternalIcon text={link.text} /> : link.text}
           </span>
-          {!link.href && (
-            <span className="rounded-full bg-yellow-soft px-2 py-px text-[12px] font-bold text-yellow-ink">
-              Coming soon
-            </span>
-          )}
         </span>
         <span className="block text-[12px] font-normal text-muted">{link.sub}</span>
       </span>

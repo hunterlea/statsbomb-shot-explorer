@@ -1,10 +1,9 @@
-import { GitHubIcon, NewsIcon, PdfIcon, PosterIcon } from '@/components/icons/linkIcons'
+import { GitHubIcon, PdfIcon } from '@/components/icons/linkIcons'
 
 export type FooterLink = {
   icon: React.ReactNode
   text: string
   sub: string
-  /** Leave out for something not published yet. */
   href?: string
   external?: boolean
   /** Saves the file instead of opening it. */
@@ -15,21 +14,33 @@ export const RESEARCH: FooterLink[] = [
   {
     icon: <PdfIcon />,
     text: 'Download full thesis',
-    sub: 'Honours project, PDF, 3 MB',
-    // Served from web/public/thesis.pdf; "Coming soon" until that file is added.
+    sub: "'Spatially enhanced xG: Does freeze-frame context improve shot outcome prediction in football?' by Alan Hunter and Rejoice Mhuru",
+    // Served from web/public/thesis.pdf. Without that file the row shows as plain text.
     href: import.meta.env.HAS_THESIS ? '/thesis.pdf' : undefined,
     download: true,
   },
-  { icon: <PosterIcon />, text: 'Research poster', sub: 'The findings on one page' },
-  { icon: <NewsIcon />, text: 'Article summary', sub: 'A short read on the findings' },
+  // { 
+  //   icon: <PosterIcon />, 
+  //   text: 'View research poster', 
+  //   sub: 'The findings on one page' ,
+  //   external: true,
+  //   href: ''
+  // },
+  // { 
+  //   icon: <NewsIcon />,
+  //   text: 'Read article summary', 
+  //   sub: 'A short article written by Alan Hunter on the findings',
+  //   external: true,
+  //   href: ''
+  // },
 ]
 
 export const CODE: FooterLink[] = [
   {
     icon: <GitHubIcon />,
-    text: 'Honours-Project-xG',
+    text: 'spatial-xG',
     sub: 'alangrayhunter',
-    href: 'https://github.com/alangrayhunter/Honours-Project-xG',
+    href: 'https://github.com/alangrayhunter/spatial-xG',
     external: true,
   },
   {
