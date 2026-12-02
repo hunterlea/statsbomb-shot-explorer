@@ -6,7 +6,7 @@ import { ballEndOf, ballFlight } from './ballFlight'
 import { LAYER_LABELS, NO_LAYERS } from './layers'
 
 /**
- * The Shot page's pitch: the freeze frame with every player and the ball's
+ * The Pitch page's pitch: the freeze frame with every player and the ball's
  * path, its key, a Freeze Frame Data pill and, while it is on, a pill for
  * each feature drawing. With `fit` the frame
  * grows to fill the space it is given without overflowing it.

@@ -22,8 +22,8 @@ import { formatXg, prettyName } from '@/utils/format'
 import { isOutsideModelSet } from '@/utils/shot'
 
 /**
- * Everything about one shot: a Shot page (freeze frame, then goal mouth and
- * details under it) and, for modelled shots, a Models page. On a desktop both
+ * Everything about one shot: a Pitch page (freeze frame, then goal mouth and
+ * details under it) and, for modelled shots, a Features page. On a desktop both
  * pages keep the xG by model list on the right. Minimising leaves a tab to restore it.
  */
 
@@ -46,7 +46,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
   const [chosen, setChosen] = useState<ModelId>('M1')
   const [page, setPage] = useState<'shot' | 'models'>('shot')
   const [layers, setLayers] = useState(DEFAULT_LAYERS)
-  // Whether the Shot page shows the freeze frame's players and drawings.
+  // Whether the Pitch page shows the freeze frame's players and drawings.
   const [withFrame, setWithFrame] = useState(true)
   const toggleLayer = (l: FreezeLayer) => setLayers((cur) => ({ ...cur, [l]: !cur[l] }))
   const { players, loading } = usePlayersInShot(shot.shot_id)
@@ -59,7 +59,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
   const asideRef = useRef<HTMLElement>(null)
   const outside = isOutsideModelSet(row)
 
-  // A new shot opens on its Shot page with M1 picked.
+  // A new shot opens on its Pitch page with M1 picked.
   useEffect(() => {
     asideRef.current?.scrollTo({ top: 0 })
     setPage('shot')
@@ -196,15 +196,15 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
           </div>
 
           {/* The page switch sits in the body, so the head is the same height
-              on both pages. Shots outside the modelling set have no Models page. */}
+              on both pages. Shots outside the modelling set have no Features page. */}
           {!outside && (
             <div className="flex flex-none px-4 pt-4 md:px-6">
               <SegmentedControl
                 kind="tabs"
                 label="Pages"
                 options={[
-                  ['shot', 'Shot'],
-                  ['models', 'Models'],
+                  ['shot', 'Pitch'],
+                  ['models', 'Features'],
                 ]}
                 value={page}
                 onChange={(p) => {
