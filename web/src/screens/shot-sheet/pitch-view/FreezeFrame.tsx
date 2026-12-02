@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FreezeLayer } from '@/models/xgModels'
 import { TOOLTIP_CLASS } from '@/components/ui/tooltip'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import type { Player } from '@/data/schemas'
 import { HalfPitchLines } from '@/components/pitch/HalfPitchLines'
 import { ballFlight, type BallEnd } from './ballFlight'
@@ -79,9 +80,12 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
     if (!box) return
     setTip({ x: ((e.clientX - box.left) / box.width) * 100, y: ((e.clientY - box.top) / box.height) * 100 })
   }
+  // On a phone the markers are smaller, so the drawings under them show.
+  const phone = useIsPhone()
+  const dot = phone ? 10 : 15
   const on = showPlayers ? layers : ({} as Partial<Record<FreezeLayer, boolean>>)
-  const glow = '0 0 0 5px rgba(255,210,63,0.55)'
-  const chalkGlow = '0 0 0 5px rgba(246,248,241,0.45)'
+  const glow = `0 0 0 ${phone ? 3 : 5}px rgba(255,210,63,0.55)`
+  const chalkGlow = `0 0 0 ${phone ? 3 : 5}px rgba(246,248,241,0.45)`
   const ringFor = (p: Placed): string => {
     if (!p.teammate) {
       if (on.pressure && p.d <= 3.3) return glow
@@ -177,12 +181,14 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
           <span
             key={i}
             title={`${role}, ${p.position}, ${(p.d * YARD).toFixed(1)} m from the shooter`}
-            className="absolute z-[2] box-border -translate-x-1/2 -translate-y-1/2 border-2"
+            className="absolute z-[2] box-border -translate-x-1/2 -translate-y-1/2"
             style={{
               left: left(sx(p.y)),
               top: top(sy(p.x)),
-              width: isKeeper ? 16 : 15,
-              height: isKeeper ? 16 : 15,
+              width: isKeeper ? dot + 1 : dot,
+              height: isKeeper ? dot + 1 : dot,
+              borderWidth: phone ? 1.5 : 2,
+              borderStyle: 'solid',
               borderRadius: isKeeper ? 3 : 999,
               background: p.teammate ? 'var(--color-chalk)' : isKeeper ? 'var(--color-keeper)' : 'var(--color-grass-deep)',
               borderColor: p.teammate ? 'var(--color-ink)' : 'var(--color-chalk)',
@@ -195,7 +201,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
         title="Shooter"
         // Smaller than a player's dot, so a defender right on the shooter
         // still shows around it.
-        className="absolute z-[3] box-border size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-ink"
+        className={`absolute z-[3] box-border -translate-x-1/2 -translate-y-1/2 rounded-full border-ink ${phone ? 'size-[7px] border' : 'size-[9px] border-[1.5px]'}`}
         style={{
           left: left(s.x),
           top: top(s.y),
@@ -207,7 +213,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
           {flight.kind === 'blocked' ? (
             <span
               title="Blocked here"
-              className="absolute z-[4] -translate-x-1/2 -translate-y-1/2 font-display text-[24px] leading-none font-bold text-chalk [text-shadow:0_0_3px_#06140b,0_0_6px_#06140b]"
+              className={`absolute z-[4] -translate-x-1/2 -translate-y-1/2 font-display leading-none font-bold text-chalk ${phone ? 'text-[17px]' : 'text-[24px]'} [text-shadow:0_0_3px_#06140b,0_0_6px_#06140b]`}
               style={{ left: left(end.x), top: top(end.y) }}
             >
               ✕
@@ -218,7 +224,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
               className="absolute z-[4] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_1px_2px_rgba(6,20,11,0.6)]"
               style={{ left: left(end.x), top: top(end.y) }}
             >
-              <BallIcon size={flight.goal ? 24 : 20} ring={flight.goal ? 'var(--color-yellow)' : undefined} />
+              <BallIcon size={(flight.goal ? 24 : 20) - (phone ? 7 : 0)} ring={flight.goal ? 'var(--color-yellow)' : undefined} />
             </span>
           )}
         </>
