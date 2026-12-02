@@ -1,14 +1,14 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import type { FreezeLayer } from '@/models/xgModels'
 import type { Player, Shot } from '@/data/schemas'
 import { FreezeFrame, FreezeFrameKey, frameAspect } from './FreezeFrame'
 import { ballEndOf, ballFlight } from './ballFlight'
 import { LAYER_LABELS, NO_LAYERS } from './layers'
-import { SegmentedControl } from '@/components/ui/SegmentedControl'
 
 /**
  * The Shot page's pitch: the freeze frame with every player and the ball's
- * path, its key, and a toggle for each feature drawing. With `fit` the frame
+ * path, its key, a Freeze Frame Data pill and, while it is on, a pill for
+ * each feature drawing. With `fit` the frame
  * grows to fill the space it is given without overflowing it.
  */
 export function PitchPart({
@@ -94,32 +94,16 @@ export function PitchPart({
         </div>
         {note && <p className="m-0 text-[13px] text-muted">{note}</p>}
         {hasPlayers && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <SegmentedControl
-              kind="toggle"
-              label="Freeze frame"
-              options={[
-                [true, 'Freeze Frame Data'],
-                [false, 'Only Shot Data'],
-              ]}
-              value={withFrame}
-              onChange={onWithFrame}
-              segmentClass="px-4"
-            />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Pill on={withFrame} onClick={() => onWithFrame(!withFrame)}>
+              Freeze Frame Data
+            </Pill>
             {withFrame && (
-              <div role="group" aria-label="Feature drawings" className="flex flex-wrap gap-1.5">
+              <div role="group" aria-label="Feature drawings" className="contents">
                 {LAYER_LABELS.map(([l, label]) => (
-                  <button
-                    key={l}
-                    type="button"
-                    aria-pressed={layers[l]}
-                    onClick={() => onToggleLayer(l)}
-                    className={`inline-flex h-[32px] items-center rounded-full border px-3 text-[13px] font-semibold transition-colors ${
-                      layers[l] ? 'border-ink bg-ink text-chalk' : 'border-line bg-card text-ink-soft hover:border-ink/40'
-                    }`}
-                  >
+                  <Pill key={l} on={layers[l]} onClick={() => onToggleLayer(l)}>
                     {label}
-                  </button>
+                  </Pill>
                 ))}
               </div>
             )}
@@ -127,5 +111,21 @@ export function PitchPart({
         )}
       </div>
     </div>
+  )
+}
+
+/** A pill that turns on and off: green when on. */
+function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`inline-flex h-[32px] items-center rounded-full border px-3 text-[13px] font-semibold transition-colors ${
+        on ? 'border-grass bg-grass text-chalk' : 'border-line bg-card text-ink-soft hover:border-ink/40'
+      }`}
+    >
+      {children}
+    </button>
   )
 }
