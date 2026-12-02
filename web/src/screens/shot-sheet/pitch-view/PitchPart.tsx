@@ -93,7 +93,7 @@ export function PitchPart({
         </div>
         {note && <p className="m-0 text-[13px] text-muted">{note}</p>}
         {hasPlayers && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="relative flex flex-wrap items-center gap-1.5">
             <Pill on={withFrame} onClick={() => onWithFrame(!withFrame)} tip={FRAME_TIP}>
               Freeze Frame Data
             </Pill>
@@ -106,6 +106,7 @@ export function PitchPart({
                 ))}
               </div>
             )}
+            <PillHelp layers={withFrame} />
           </div>
         )}
       </div>
@@ -113,7 +114,7 @@ export function PitchPart({
   )
 }
 
-/** A pill that turns on and off: green when on. Its tip shows above it on hover or focus. */
+/** A pill that turns on and off: green when on. Its tip shows above it on hover or focus, not on a phone. */
 function Pill({ on, onClick, tip, children }: { on: boolean; onClick: () => void; tip: string; children: ReactNode }) {
   const id = useId()
   // The tip opens to the right of the pill, or to its left when that would
@@ -139,10 +140,45 @@ function Pill({ on, onClick, tip, children }: { on: boolean; onClick: () => void
       <span
         id={id}
         role="tooltip"
-        className={`${TOOLTIP_CLASS} pointer-events-none absolute bottom-[calc(100%+8px)] z-30 hidden w-[min(260px,80vw)] group-focus-within:block group-hover:block ${flip ? 'right-0' : 'left-0'}`}
+        className={`${TOOLTIP_CLASS} pointer-events-none absolute bottom-[calc(100%+8px)] z-30 hidden w-[min(260px,80vw)] md:group-focus-within:block md:group-hover:block ${flip ? 'right-0' : 'left-0'}`}
       >
         {tip}
       </span>
+    </span>
+  )
+}
+
+/**
+ * On a phone, one "?" after the pills says what each of them shows, on tap,
+ * in place of a tip per pill. `layers`: whether the drawing pills are shown.
+ */
+function PillHelp({ layers }: { layers: boolean }) {
+  // A tap toggles it (Safari doesn't focus a tapped button); leaving it closes it.
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="md:hidden" onBlur={() => setOpen(false)}>
+      <button
+        type="button"
+        aria-label="What the pills show"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="grid size-8 place-items-center rounded-full border border-line bg-card font-display text-[15px] leading-none font-bold text-ink-soft"
+      >
+        ?
+      </button>
+      <dl
+        role="tooltip"
+        className={`${TOOLTIP_CLASS} pointer-events-none absolute inset-x-0 bottom-[calc(100%+8px)] z-30 m-0 flex-col gap-2 ${open ? 'flex' : 'hidden'}`}
+      >
+        {[['Freeze Frame Data', FRAME_TIP] as const, ...(layers ? LAYER_LABELS.map(([l, label]) => [label, LAYER_TIPS[l]] as const) : [])].map(
+          ([label, tip]) => (
+            <div key={label}>
+              <dt className="font-semibold">{label}</dt>
+              <dd className="m-0">{tip}</dd>
+            </div>
+          ),
+        )}
+      </dl>
     </span>
   )
 }
