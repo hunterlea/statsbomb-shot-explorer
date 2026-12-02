@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ const duckdbVersion: string = JSON.parse(
 
 /**
  * Leaves DuckDB's engine file (about 36 MB) out of the build. The live site
- * loads it from jsDelivr instead (see src/db/duck.ts), because Cloudflare
+ * loads it from jsDelivr instead (see src/data/duck.ts), because Cloudflare
  * Pages will not serve a file over 25 MiB.
  */
 function dropEngineFile(): Plugin {
@@ -65,6 +66,8 @@ export default defineConfig(({ mode }) => {
     define: {
       'import.meta.env.DUCKDB_VERSION': JSON.stringify(duckdbVersion),
     },
+    // `@/x` is `src/x`. Keep in step with "paths" in tsconfig.app.json.
+    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: {
       // DuckDB-WASM fetches the Parquet files with HTTP range requests. Vite's
       // dev server does not advertise Accept-Ranges by default, which makes
