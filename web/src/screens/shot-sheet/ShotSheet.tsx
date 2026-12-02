@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { MODELS, type FreezeLayer, type ModelId } from '@/models/xgModels'
+import { MODELS, type FreezeLayer, type ModelId, usesFreezeFrame } from '@/models/xgModels'
 import type { FieldKey } from '@/models/filters'
 import type { Shot } from '@/data/schemas'
 import { ChevronLeftIcon, CrossIcon } from '@/components/icons/icons'
@@ -48,6 +48,12 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
   const [layers, setLayers] = useState(DEFAULT_LAYERS)
   // Whether the Pitch page shows the freeze frame's players and drawings.
   const [withFrame, setWithFrame] = useState(true)
+  // On the Pitch page, picking a model shows the pitch as that model sees it:
+  // the freeze frame on for M2, M4 and M5, off for M1 and M3.
+  const pickOnPitch = (id: ModelId) => {
+    setChosen(id)
+    setWithFrame(usesFreezeFrame(MODELS[id]))
+  }
   const toggleLayer = (l: FreezeLayer) => setLayers((cur) => ({ ...cur, [l]: !cur[l] }))
   const { players, loading } = usePlayersInShot(shot.shot_id)
   const prediction = useShotPrediction(shot.shot_id)
@@ -271,7 +277,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
                   prediction={prediction}
                   excludedReason={typeof row.excluded_reason === 'string' ? row.excluded_reason : null}
                   selected={modelId}
-                  onSelect={setChosen}
+                  onSelect={pickOnPitch}
                 />
               </div>
             </div>
