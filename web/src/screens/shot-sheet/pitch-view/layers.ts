@@ -22,3 +22,14 @@ export const LAYER_LABELS: [FreezeLayer, string][] = [
 
 /** No drawings at all. */
 export const NO_LAYERS = Object.fromEntries(Object.keys(DEFAULT_LAYERS).map((l) => [l, false])) as Record<FreezeLayer, boolean>
+
+/** What each pill under the pitch shows, on hover or focus. */
+export const FRAME_TIP = "Every player's position at the moment of the shot, from StatsBomb's freeze frame."
+export const LAYER_TIPS: Record<FreezeLayer, string> = {
+  pressure: 'Rings 1, 2 and 3 metres round the shooter. Defenders within 3 metres glow.',
+  nearest: 'Lines to the two closest outfield defenders: solid to the nearest, dashed to the next.',
+  lane: 'The triangle from the shooter to the posts. Defenders inside it glow.',
+  shadow: 'Dark areas are the goal hidden behind defenders. The yellow line is the part still open.',
+  support: 'Teammates in the box or within 3 metres of the shooter glow.',
+  keeper: 'A line from the shooter to the goalkeeper.',
+}

@@ -1,9 +1,10 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FreezeLayer } from '@/models/xgModels'
 import type { Player, Shot } from '@/data/schemas'
 import { FreezeFrame, FreezeFrameKey, frameAspect } from './FreezeFrame'
 import { ballEndOf, ballFlight } from './ballFlight'
-import { LAYER_LABELS, NO_LAYERS } from './layers'
+import { FRAME_TIP, LAYER_LABELS, LAYER_TIPS, NO_LAYERS } from './layers'
+import { TOOLTIP_CLASS } from '@/components/ui/tooltip'
 
 /**
  * The Pitch page's pitch: the freeze frame with every player and the ball's
@@ -80,7 +81,7 @@ export function PitchPart({
   )
 
   return (
-    <div ref={colRef} className={fit ? 'flex flex-col items-center' : 'flex flex-col'}>
+    <div ref={colRef} data-tip-bounds className={fit ? 'flex flex-col items-center' : 'flex flex-col'}>
       {fit ? <div style={{ width: fitWidth }}>{frame}</div> : frame}
       <div ref={controlsRef} className="flex w-full flex-none flex-col gap-2 pt-2" style={fit ? { maxWidth: Math.max(fitWidth, 480) } : undefined}>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -93,13 +94,13 @@ export function PitchPart({
         {note && <p className="m-0 text-[13px] text-muted">{note}</p>}
         {hasPlayers && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <Pill on={withFrame} onClick={() => onWithFrame(!withFrame)}>
+            <Pill on={withFrame} onClick={() => onWithFrame(!withFrame)} tip={FRAME_TIP}>
               Freeze Frame Data
             </Pill>
             {withFrame && (
               <div role="group" aria-label="Feature drawings" className="contents">
                 {LAYER_LABELS.map(([l, label]) => (
-                  <Pill key={l} on={layers[l]} onClick={() => onToggleLayer(l)}>
+                  <Pill key={l} on={layers[l]} onClick={() => onToggleLayer(l)} tip={LAYER_TIPS[l]}>
                     {label}
                   </Pill>
                 ))}
@@ -112,18 +113,36 @@ export function PitchPart({
   )
 }
 
-/** A pill that turns on and off: green when on. */
-function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+/** A pill that turns on and off: green when on. Its tip shows above it on hover or focus. */
+function Pill({ on, onClick, tip, children }: { on: boolean; onClick: () => void; tip: string; children: ReactNode }) {
+  const id = useId()
+  // The tip opens to the right of the pill, or to its left when that would
+  // run past the edge of the pitch part.
+  const [flip, setFlip] = useState(false)
+  const place = (el: HTMLElement) => {
+    const box = el.closest('[data-tip-bounds]') ?? document.documentElement
+    setFlip(el.getBoundingClientRect().left + 270 > box.getBoundingClientRect().right)
+  }
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`inline-flex h-[32px] items-center rounded-full border px-3 text-[13px] font-semibold transition-colors ${
-        on ? 'border-grass bg-grass text-chalk' : 'border-line bg-card text-ink-soft hover:border-ink/40'
-      }`}
-    >
-      {children}
-    </button>
+    <span className="group relative inline-flex" onPointerEnter={(e) => place(e.currentTarget)} onFocus={(e) => place(e.currentTarget)}>
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-describedby={id}
+        onClick={onClick}
+        className={`inline-flex h-[32px] items-center rounded-full border px-3 text-[13px] font-semibold transition-colors ${
+          on ? 'border-grass bg-grass text-chalk' : 'border-line bg-card text-ink-soft hover:border-ink/40'
+        }`}
+      >
+        {children}
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        className={`${TOOLTIP_CLASS} pointer-events-none absolute bottom-[calc(100%+8px)] z-30 hidden w-[min(260px,80vw)] group-focus-within:block group-hover:block ${flip ? 'right-0' : 'left-0'}`}
+      >
+        {tip}
+      </span>
+    </span>
   )
 }
