@@ -68,10 +68,10 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
   const open: string[] = []
   let cur = 36
   for (const [a, b] of merge(blocked)) {
-    if (a > cur) open.push(`M${cur.toFixed(2)} 0.2 L${a.toFixed(2)} 0.2`)
+    if (a > cur) open.push(`M${cur.toFixed(2)} 0 L${a.toFixed(2)} 0`)
     cur = Math.max(cur, b)
   }
-  if (cur < 44) open.push(`M${cur.toFixed(2)} 0.2 L44 0.2`)
+  if (cur < 44) open.push(`M${cur.toFixed(2)} 0 L44 0`)
 
   // Where the pointer is over the "Goal still open" drawing, in % of the frame.
   const [tip, setTip] = useState<{ x: number; y: number } | null>(null)
