@@ -86,11 +86,6 @@ export function PitchPart({
             open={showFrame && layers.shadow}
             path={flight ? (flight.goal ? 'goal' : 'miss') : null}
           />
-          {shot.goalkeeper_name && showFrame && (
-            <span className="text-[13px] text-ink-soft">
-              Goalkeeper <strong className="text-ink">{shot.goalkeeper_name}</strong>
-            </span>
-          )}
         </div>
         {note && <p className="m-0 text-[13px] text-muted">{note}</p>}
         {hasPlayers && (
