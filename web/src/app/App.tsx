@@ -32,6 +32,9 @@ import { formatCount } from '@/utils/format'
 import { useShotData } from '@/hooks/useShotData'
 import { useShotPick } from '@/hooks/useShotPick'
 
+/** The most shots the "Explore all" button steps through. */
+const EXPLORE_MAX = 500
+
 function App() {
   const { filters, setFilters } = useUrlFilters()
   const [addOpen, setAddOpen] = useState(false)
@@ -44,13 +47,15 @@ function App() {
   const where = filtersToSql(usable) ?? 'TRUE'
 
   const { status, message, stage, options, ranges, columns, shots, summary, overall } = useShotData(where, usable)
-  const { picked, minimised, setMinimised, area, setArea, nearby, pickOnMap, pickInArea, stepNearby } = useShotPick(where)
+  const { picked, minimised, setMinimised, area, setArea, nearby, pickOnMap, pickInArea, exploreAll, stepNearby } = useShotPick(where)
 
   if (status === 'loading') return <Loading stage={stage} />
   if (status === 'error') return <LoadError message={message} />
 
   const filtered = where !== 'TRUE'
   const truncated = summary.shots > shots.length
+  // Few enough shots to step through them all from one button on the pitch.
+  const explorable = shots.length > 1 && !truncated && shots.length <= EXPLORE_MAX
   const ownHalf = shots.filter((s) => s.x < 60).length
   const notes = [
     ...(truncated
@@ -107,6 +112,17 @@ function App() {
               area={area?.at ?? null}
               below={<PitchKey notes={notes} className="-mt-1 justify-end min-[1400px]:hidden" />}
             >
+              {/* A small selection can be stepped through whole, from the
+                  first shot, with the sheet's stepper. */}
+              {!area && explorable && (
+                <button
+                  type="button"
+                  onClick={() => exploreAll(shots)}
+                  className="btn-primary absolute bottom-3 left-1/2 z-[2] -translate-x-1/2 whitespace-nowrap shadow-popover sm:bottom-5"
+                >
+                  Explore all {formatCount(shots.length)} shots
+                </button>
+              )}
               {area && !phone && (
                 <AreaList
                   shots={area.shots}
@@ -154,6 +170,7 @@ function App() {
                   index: nearby.index,
                   goals: nearby.shots.map((s) => s.goal === 1),
                   onStep: stepNearby,
+                  all: nearby.all,
                 }
               : null
           }

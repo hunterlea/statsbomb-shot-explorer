@@ -3,7 +3,7 @@ import { shotDetail, type PlotShot } from '@/data/queries'
 import type { Shot } from '@/data/schemas'
 
 type Area = { shots: PlotShot[]; at: { left: number; top: number } }
-type Nearby = { shots: PlotShot[]; index: number }
+type Nearby = { shots: PlotShot[]; index: number; all?: boolean }
 
 /**
  * The open shot and how it was reached: the square's list (`area`), the
@@ -53,6 +53,13 @@ export function useShotPick(where: string) {
     pick(shots[index]!)
   }
 
+  /** Every shot on the map, from the first, to step through. */
+  const exploreAll = (shots: PlotShot[]) => {
+    if (!shots.length) return
+    setNearby({ shots, index: 0, all: true })
+    pick(shots[0]!)
+  }
+
   /** The next or previous nearby shot, wrapping round. */
   const stepNearby = (delta: 1 | -1) => {
     if (!nearby) return
@@ -62,5 +69,5 @@ export function useShotPick(where: string) {
     pick(nearby.shots[index]!)
   }
 
-  return { picked, minimised, setMinimised, area, setArea, nearby, pickOnMap, pickInArea, stepNearby }
+  return { picked, minimised, setMinimised, area, setArea, nearby, pickOnMap, pickInArea, exploreAll, stepNearby }
 }
