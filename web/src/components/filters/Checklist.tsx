@@ -9,7 +9,7 @@ import {
   type FieldKey,
   type Filter,
 } from '@/filters'
-import { SearchField } from './SearchField'
+import { SearchField } from '@/components/ui/SearchField'
 import { PLURAL } from './filterParts'
 import { formatCount } from '@/utils/format'
 

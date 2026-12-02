@@ -1,6 +1,6 @@
 import { GROUPS, GROUP_ORDER, featureCount, featureValue, type GroupId, type Model } from '@/features'
 import { featureFilter } from '@/filters'
-import { Icon } from '@/components/ui/icons'
+import { Icon } from '@/components/icons/icons'
 import type { FilterBy } from './sheetParts'
 import { MISSING } from '@/utils/format'
 

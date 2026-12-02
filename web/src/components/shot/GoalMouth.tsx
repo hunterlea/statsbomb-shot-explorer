@@ -1,5 +1,5 @@
 import { BAR, POST_L, POST_R, type Flight } from './ballFlight'
-import { BallGlyph } from './Ball'
+import { BallGlyph } from '@/components/icons/Ball'
 import { YARD } from '@/utils/units'
 
 /**

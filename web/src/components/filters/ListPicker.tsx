@@ -1,5 +1,5 @@
 import { filterOnField, setTicked, shownValue, splitList, type FieldKey, type Filter } from '@/filters'
-import { Icon } from '@/components/ui/icons'
+import { Icon } from '@/components/icons/icons'
 import { Checklist } from './Checklist'
 import { PLURAL } from './filterParts'
 

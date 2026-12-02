@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { searchSuggestions, type Suggestion } from '@/queries'
-import { CrossIcon, SearchIcon } from '@/components/ui/icons'
+import { CrossIcon, SearchIcon } from '@/components/icons/icons'
 import { formatCount, prettyName } from '@/utils/format'
 
 /** Finds teams, players and competitions; picking one adds an exact-match pill. */

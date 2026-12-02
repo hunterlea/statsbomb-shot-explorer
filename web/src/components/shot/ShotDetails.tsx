@@ -1,6 +1,6 @@
 import type { FieldKey } from '@/filters'
 import type { Shot } from '@/types'
-import { Icon } from '@/components/ui/icons'
+import { Icon } from '@/components/icons/icons'
 import { formatField } from '@/utils/format'
 import { metres } from '@/utils/units'
 

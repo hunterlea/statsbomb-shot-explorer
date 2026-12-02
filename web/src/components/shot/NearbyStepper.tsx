@@ -1,4 +1,4 @@
-import { Icon } from '@/components/ui/icons'
+import { Icon } from '@/components/icons/icons'
 import type { Nearby } from './sheetParts'
 import { formatCount } from '@/utils/format'
 

@@ -1,7 +1,7 @@
 import { GROUPS, GROUP_ORDER, MODELS, featureCount, modelXg, type ModelId, type Prediction } from '@/features'
 import { hasPredictions } from '@/db/duck'
 import type { Shot } from '@/types'
-import { Icon } from '@/components/ui/icons'
+import { Icon } from '@/components/icons/icons'
 import { XG_DIGITS, formatXg } from '@/utils/format'
 
 /** "xG by model": StatsBomb's benchmark, then M1 to M5. */

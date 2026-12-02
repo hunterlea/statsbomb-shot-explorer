@@ -1,5 +1,5 @@
 import { filterOnField, removeValue, shownValue, splitList, type FieldKey, type Filter } from '@/filters'
-import { CrossIcon } from '@/components/ui/icons'
+import { CrossIcon } from '@/components/icons/icons'
 
 /** One removable pill per value picked, or left out, on a field. */
 export function Pills({ field, filters, onChange }: { field: FieldKey; filters: Filter[]; onChange: (next: Filter[]) => void }) {

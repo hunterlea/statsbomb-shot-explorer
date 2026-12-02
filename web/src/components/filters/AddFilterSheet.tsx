@@ -11,9 +11,9 @@ import {
   type Filter,
 } from '@/filters'
 import { GROUPS, type GroupId } from '@/features'
-import { CheckIcon, PlusIcon } from '@/components/ui/icons'
-import { SearchField } from './SearchField'
-import { Drawer, DrawerFooter, DrawerHeader } from './Drawer'
+import { CheckIcon, PlusIcon } from '@/components/icons/icons'
+import { SearchField } from '@/components/ui/SearchField'
+import { Drawer, DrawerFooter, DrawerHeader } from '@/components/ui/Drawer'
 import { OWN_SECTION } from './filterParts'
 
 /** Every field not in the panel, and the model features by group, each switching a panel row. */

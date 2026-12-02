@@ -4,7 +4,7 @@
  * show as "Coming soon".
  */
 
-import { Icon } from '@/components/ui/icons'
+import { Icon } from '@/components/icons/icons'
 import { CODE, type FooterLink, RESEARCH } from './footerLinks'
 
 export function Footer() {

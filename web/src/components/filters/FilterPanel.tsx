@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { addValue, fieldSpec, filterToSql, pillCount, type FieldKey, type Filter } from '@/filters'
-import { PlusIcon } from '@/components/ui/icons'
+import { PlusIcon } from '@/components/icons/icons'
 import { FilterRow } from './FilterRow'
 import { GenderControl } from './GenderControl'
 import { ListPicker } from './ListPicker'
