@@ -1,6 +1,6 @@
-import { GROUPS, GROUP_ORDER, MODELS, featureCount, modelXg, type ModelId, type Prediction } from '@/features'
-import { hasPredictions } from '@/db/duck'
-import type { Shot } from '@/types'
+import { GROUPS, GROUP_ORDER, MODELS, featureCount, modelXg, type ModelId, type Prediction } from '@/domain/xgModels'
+import { hasPredictions } from '@/data/duck'
+import type { Shot } from '@/data/schemas'
 import { Icon } from '@/components/icons/icons'
 import { XG_DIGITS, formatXg } from '@/utils/format'
 

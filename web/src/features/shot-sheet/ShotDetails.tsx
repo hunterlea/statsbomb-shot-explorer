@@ -1,5 +1,5 @@
-import type { FieldKey } from '@/filters'
-import type { Shot } from '@/types'
+import type { FieldKey } from '@/domain/filters'
+import type { Shot } from '@/data/schemas'
 import { Icon } from '@/components/icons/icons'
 import { formatField } from '@/utils/format'
 import { metres } from '@/utils/units'

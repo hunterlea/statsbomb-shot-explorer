@@ -1,4 +1,4 @@
-import type { Shot } from '@/types'
+import type { Shot } from '@/data/schemas'
 import { ballEndOf, ballFlight } from './ballFlight'
 import { BallStats, GoalMouth } from './GoalMouth'
 

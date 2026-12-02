@@ -12,7 +12,7 @@
  *      "AS Roma" and "O'Neill" both survive.
  */
 
-import { GROUPS, GROUP_ORDER, type Feature, type GroupId } from './features'
+import { GROUPS, GROUP_ORDER, type Feature, type GroupId } from './xgModels'
 import { sqlText } from '@/utils/sql'
 import { YARD } from '@/utils/units'
 import { prettyName } from '@/utils/format'
@@ -233,7 +233,7 @@ export const FIELDS = {
 } as const satisfies Record<string, FieldSpec>
 
 export type BaseKey = keyof typeof FIELDS
-/** A model feature from features.ts, filtered on its own column. */
+/** A model feature from xgModels.ts, filtered on its own column. */
 export type FeatureKey = `feat:${string}`
 export type FieldKey = BaseKey | FeatureKey
 

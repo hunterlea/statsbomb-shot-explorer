@@ -2,12 +2,12 @@
  * The questions we ask.
  *
  * One function per question. Each returns plain SQL against the view names in
- * db/duck.ts — `shots`, `freeze_frames`, `matches`.
+ * duck.ts — `shots`, `freeze_frames`, `matches`.
  */
 
-import { hasPredictions, query } from '@/db/duck'
-import { groupCountSchema, playerSchema, shotSchema, parseRow } from './types'
-import type { GroupCount, Player, Shot } from './types'
+import { hasPredictions, query } from './duck'
+import { groupCountSchema, playerSchema, shotSchema, parseRow } from './schemas'
+import type { GroupCount, Player, Shot } from './schemas'
 import { sqlText } from '@/utils/sql'
 
 /** Every competition we have matches for, with how many. */

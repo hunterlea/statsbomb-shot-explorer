@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { searchSuggestions, type Suggestion } from '@/queries'
+import { searchSuggestions, type Suggestion } from '@/data/queries'
 import { CrossIcon, SearchIcon } from '@/components/icons/icons'
 import { formatCount, prettyName } from '@/utils/format'
 

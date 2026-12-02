@@ -1,4 +1,4 @@
-import { fieldSpec, setFieldFilter, type Filter } from '@/filters'
+import { fieldSpec, setFieldFilter, type Filter } from '@/domain/filters'
 import { CrossIcon } from '@/components/icons/icons'
 import { ListPicker } from './ListPicker'
 import { RangeRow } from './RangeRow'

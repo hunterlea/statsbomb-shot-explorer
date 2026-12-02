@@ -1,5 +1,5 @@
-import { filterOnField, setFieldFilter, type Filter } from '@/filters'
-import { hasPredictions } from '@/db/duck'
+import { filterOnField, setFieldFilter, type Filter } from '@/domain/filters'
+import { hasPredictions } from '@/data/duck'
 import { segment, segmentGroup } from './constants'
 
 export function ShotSetControl({ filters, onChange }: { filters: Filter[]; onChange: (next: Filter[]) => void }) {

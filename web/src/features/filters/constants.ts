@@ -1,5 +1,5 @@
-import type { FieldKey } from '@/filters'
-import type { Suggestion } from '@/queries'
+import type { FieldKey } from '@/domain/filters'
+import type { Suggestion } from '@/data/queries'
 
 /** Fields with their own section in the panel, so the sheet leaves them out. */
 export const OWN_SECTION: FieldKey[] = ['gender', 'competition', 'season', 'team', 'player', 'inModelSet', 'dataSplit']

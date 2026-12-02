@@ -8,7 +8,7 @@ import {
   tickedValues,
   type FieldKey,
   type Filter,
-} from '@/filters'
+} from '@/domain/filters'
 import { SearchField } from '@/components/ui/SearchField'
 import { PLURAL } from './constants'
 import { formatCount } from '@/utils/format'

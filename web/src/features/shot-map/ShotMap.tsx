@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { PlotShot } from '@/queries'
+import type { PlotShot } from '@/data/queries'
 import { HalfPitchLines } from '@/components/pitch/HalfPitchLines'
 import { formatCount } from '@/utils/format'
 import { HALF_DEPTH, HALF_WIDTH } from '@/utils/pitchGeometry'

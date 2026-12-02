@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { GROUP_ORDER, featureCount, modelXg, type Model, type Prediction } from '@/features'
-import type { Shot } from '@/types'
+import { GROUP_ORDER, featureCount, modelXg, type Model, type Prediction } from '@/domain/xgModels'
+import type { Shot } from '@/data/schemas'
 import { Icon } from '@/components/icons/icons'
 import { FeatureGroup } from './FeaturePanel'
 import { ShotData } from './ShotData'

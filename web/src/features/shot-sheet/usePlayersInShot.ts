@@ -1,5 +1,5 @@
-import { playersInShot } from '@/queries'
-import type { Player } from '@/types'
+import { playersInShot } from '@/data/queries'
+import type { Player } from '@/data/schemas'
 import { useAsync } from '@/hooks/useAsync'
 
 /** The shot's freeze frame. An empty frame and a failed query look alike, so failures are logged. */

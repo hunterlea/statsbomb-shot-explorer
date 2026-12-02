@@ -1,4 +1,4 @@
-import { filterOnField, setTicked, shownValue, splitList, type FieldKey, type Filter } from '@/filters'
+import { filterOnField, setTicked, shownValue, splitList, type FieldKey, type Filter } from '@/domain/filters'
 import { Icon } from '@/components/icons/icons'
 import { Checklist } from './Checklist'
 import { PLURAL } from './constants'

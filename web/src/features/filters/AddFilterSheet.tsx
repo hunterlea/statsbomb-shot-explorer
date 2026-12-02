@@ -9,8 +9,8 @@ import {
   setFieldFilter,
   type FieldKey,
   type Filter,
-} from '@/filters'
-import { GROUPS, type GroupId } from '@/features'
+} from '@/domain/filters'
+import { GROUPS, type GroupId } from '@/domain/xgModels'
 import { CheckIcon, PlusIcon } from '@/components/icons/icons'
 import { SearchField } from '@/components/ui/SearchField'
 import { Drawer, DrawerFooter, DrawerHeader } from '@/components/ui/Drawer'

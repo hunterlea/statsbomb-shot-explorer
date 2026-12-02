@@ -1,4 +1,4 @@
-import { totals } from '@/queries'
+import { totals } from '@/data/queries'
 import { XG_DIGITS, formatCount, formatSigned, formatXg } from '@/utils/format'
 
 export type TotalCounts = Awaited<ReturnType<typeof totals>>

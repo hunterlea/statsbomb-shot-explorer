@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { FreezeLayer } from '@/features'
-import type { Player, Shot } from '@/types'
+import type { FreezeLayer } from '@/domain/xgModels'
+import type { Player, Shot } from '@/data/schemas'
 import { FreezeFrame, FreezeFrameKey, frameAspect } from './FreezeFrame'
 import { ballEndOf, ballFlight } from './ballFlight'
 import { LAYER_LABELS, NO_LAYERS } from './layers'
