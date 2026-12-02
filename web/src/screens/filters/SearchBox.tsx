@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
+import { whereWithout, type Filter } from '@/models/filters'
+import { SUGGESTION_FIELD } from './constants'
 import { searchSuggestions, type Suggestion } from '@/data/queries'
 import { CrossIcon, SearchIcon } from '@/components/icons/icons'
 import { formatCount, prettyName } from '@/utils/format'
 
-/** Finds teams, players and competitions; picking one adds an exact-match pill. */
+/**
+ * Finds teams, players and competitions; picking one adds an exact-match pill.
+ * Like the checklists, it only offers what the other filters leave.
+ */
 export function SearchBox({
+  filters,
   inputRef,
   onPick,
   onFocus,
 }: {
+  filters: Filter[]
   inputRef: React.RefObject<HTMLInputElement | null>
   onPick: (s: Suggestion) => void
   onFocus: () => void
@@ -18,6 +25,13 @@ export function SearchBox({
   const [found, setFound] = useState<Suggestion[]>([])
   const [active, setActive] = useState(-1)
 
+  const where = {
+    Player: whereWithout(filters, SUGGESTION_FIELD.Player),
+    Team: whereWithout(filters, SUGGESTION_FIELD.Team),
+    Competition: whereWithout(filters, SUGGESTION_FIELD.Competition),
+  }
+  const whereKey = JSON.stringify(where)
+
   useEffect(() => {
     const q = value.trim()
     if (!q) {
@@ -26,7 +40,7 @@ export function SearchBox({
     }
     let cancelled = false
     const timer = window.setTimeout(() => {
-      searchSuggestions(q)
+      searchSuggestions(q, 8, JSON.parse(whereKey) as typeof where)
         .then((rows) => {
           if (cancelled) return
           setFound(rows)
@@ -38,7 +52,7 @@ export function SearchBox({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [value])
+  }, [value, whereKey])
 
   const boxRef = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<{ top: number; left: number } | null>(null)

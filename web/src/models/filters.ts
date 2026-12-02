@@ -521,6 +521,15 @@ export function filtersToSql(filters: Filter[]): string | null {
 }
 
 /**
+ * The filters as SQL, leaving out the ones on `field`. A field's options are
+ * the values left by every other filter, so its own picks don't hide each
+ * other.
+ */
+export function whereWithout(filters: Filter[], field: FieldKey): string {
+  return filtersToSql(filters.filter((f) => f.field !== field)) ?? 'TRUE'
+}
+
+/**
  * Human readable, for the badges.
  *
  * Values clicked straight off the plot carry full float precision

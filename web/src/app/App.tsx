@@ -29,8 +29,8 @@ import '@/index.css'
 import { Totals } from '@/screens/shot-map/Totals'
 import { useUrlFilters } from '@/screens/filters/useUrlFilters'
 import { formatCount } from '@/utils/format'
-import { useShotData } from '../hooks/useShotData'
-import { useShotPick } from '../hooks/useShotPick'
+import { useShotData } from '@/hooks/useShotData'
+import { useShotPick } from '@/hooks/useShotPick'
 
 function App() {
   const { filters, setFilters } = useUrlFilters()
@@ -43,7 +43,7 @@ function App() {
   const usable = usableFilters(filters, { predictions: hasPredictions })
   const where = filtersToSql(usable) ?? 'TRUE'
 
-  const { status, message, stage, options, ranges, columns, shots, summary, overall } = useShotData(where)
+  const { status, message, stage, options, ranges, columns, shots, summary, overall } = useShotData(where, usable)
   const { picked, minimised, setMinimised, area, setArea, nearby, pickOnMap, pickInArea, stepNearby } = useShotPick(where)
 
   if (status === 'loading') return <Loading stage={stage} />
