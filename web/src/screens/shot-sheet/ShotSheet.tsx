@@ -18,7 +18,7 @@ import { TopBar } from '@/components/ui/TopBar'
 import { DEFAULT_LAYERS } from '@/screens/shot-sheet/pitch-view/layers'
 import type { Nearby } from './types'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
-import { formatXg, prettyName } from '@/utils/format'
+import { prettyName } from '@/utils/format'
 import { isOutsideModelSet } from '@/utils/shot'
 
 /**
