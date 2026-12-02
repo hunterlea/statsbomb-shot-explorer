@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { fieldSpec, numberLimits, setFieldFilter, type Filter } from '@/domain/filters'
+import { fieldSpec, numberLimits, setFieldFilter, type Filter } from '@/models/filters'
 import { formatDecimal } from '@/utils/format'
 
 /** The comparisons a number filter can make, as symbols, the way Grafana shows them. */

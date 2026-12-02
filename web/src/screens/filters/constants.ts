@@ -1,4 +1,4 @@
-import type { FieldKey } from '@/domain/filters'
+import type { FieldKey } from '@/models/filters'
 import type { Suggestion } from '@/data/queries'
 
 /** Fields with their own section in the panel, so the sheet leaves them out. */

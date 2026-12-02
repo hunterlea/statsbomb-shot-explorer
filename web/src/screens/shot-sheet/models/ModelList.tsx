@@ -1,4 +1,4 @@
-import { GROUPS, GROUP_ORDER, MODELS, featureCount, modelXg, type ModelId, type Prediction } from '@/domain/xgModels'
+import { GROUPS, GROUP_ORDER, MODELS, featureCount, modelXg, type ModelId, type Prediction } from '@/models/xgModels'
 import { hasPredictions } from '@/data/duck'
 import type { Shot } from '@/data/schemas'
 import { Icon } from '@/components/icons/icons'

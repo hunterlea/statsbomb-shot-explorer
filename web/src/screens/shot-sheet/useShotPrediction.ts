@@ -1,4 +1,4 @@
-import type { Prediction } from '@/domain/xgModels'
+import type { Prediction } from '@/models/xgModels'
 import { predictionFor } from '@/data/queries'
 import { useAsync } from '@/hooks/useAsync'
 

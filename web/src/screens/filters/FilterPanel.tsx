@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { addValue, fieldSpec, filterToSql, pillCount, type FieldKey, type Filter } from '@/domain/filters'
+import { addValue, fieldSpec, filterToSql, pillCount, type FieldKey, type Filter } from '@/models/filters'
 import { PlusIcon } from '@/components/icons/icons'
 import { FilterRow } from './FilterRow'
 import { GenderControl } from './GenderControl'

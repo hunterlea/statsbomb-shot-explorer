@@ -1,4 +1,4 @@
-import type { FreezeLayer } from '@/domain/xgModels'
+import type { FreezeLayer } from '@/models/xgModels'
 
 /** The feature drawings shown when a shot opens. */
 export const DEFAULT_LAYERS: Record<FreezeLayer, boolean> = {

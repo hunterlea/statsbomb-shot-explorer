@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { GROUP_ORDER, featureCount, modelXg, type Model, type Prediction } from '@/domain/xgModels'
+import { GROUP_ORDER, featureCount, modelXg, type Model, type Prediction } from '@/models/xgModels'
 import type { Shot } from '@/data/schemas'
 import { Icon } from '@/components/icons/icons'
 import { FeatureGroup } from './FeaturePanel'
 import { ShotData } from './ShotData'
 import { TopBar } from '@/components/ui/TopBar'
-import { type FilterBy } from '@/features/shot-sheet/types'
+import { type FilterBy } from '@/screens/shot-sheet/types'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { formatXg } from '@/utils/format'
 

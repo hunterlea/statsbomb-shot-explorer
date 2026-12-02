@@ -1,4 +1,4 @@
-import type { FieldKey } from '@/domain/filters'
+import type { FieldKey } from '@/models/filters'
 import type { Shot } from '@/data/schemas'
 import { Icon } from '@/components/icons/icons'
 import { formatField } from '@/utils/format'

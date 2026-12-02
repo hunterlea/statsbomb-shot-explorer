@@ -1,7 +1,7 @@
-import { GROUPS, GROUP_ORDER, featureCount, featureValue, type GroupId, type Model } from '@/domain/xgModels'
-import { featureFilter } from '@/domain/filters'
+import { GROUPS, GROUP_ORDER, featureCount, featureValue, type GroupId, type Model } from '@/models/xgModels'
+import { featureFilter } from '@/models/filters'
 import { Icon } from '@/components/icons/icons'
-import type { FilterBy } from '@/features/shot-sheet/types'
+import type { FilterBy } from '@/screens/shot-sheet/types'
 import { MISSING } from '@/utils/format'
 
 export function FeaturePanel({

@@ -1,4 +1,4 @@
-import { filterOnField, setFieldFilter, splitList, type Filter } from '@/domain/filters'
+import { filterOnField, setFieldFilter, splitList, type Filter } from '@/models/filters'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 
 const OPTIONS = [

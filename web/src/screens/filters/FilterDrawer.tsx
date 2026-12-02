@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { pillCount } from '@/domain/filters'
+import { pillCount } from '@/models/filters'
 import { Drawer, DrawerFooter, DrawerHeader } from '@/components/ui/Drawer'
 import { FilterPanel, type PanelProps } from './FilterPanel'
 import { formatCount } from '@/utils/format'

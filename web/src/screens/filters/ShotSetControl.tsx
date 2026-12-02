@@ -1,4 +1,4 @@
-import { filterOnField, setFieldFilter, type Filter } from '@/domain/filters'
+import { filterOnField, setFieldFilter, type Filter } from '@/models/filters'
 import { hasPredictions } from '@/data/duck'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 

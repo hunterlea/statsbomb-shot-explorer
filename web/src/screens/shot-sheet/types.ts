@@ -1,4 +1,4 @@
-import type { FieldKey } from '@/domain/filters'
+import type { FieldKey } from '@/models/filters'
 
 export type Nearby = {
   index: number

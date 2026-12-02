@@ -1,4 +1,4 @@
-import type { FreezeLayer } from '@/domain/xgModels'
+import type { FreezeLayer } from '@/models/xgModels'
 import type { Player } from '@/data/schemas'
 import { HalfPitchLines } from '@/components/pitch/HalfPitchLines'
 import { ballFlight, type BallEnd } from './ballFlight'

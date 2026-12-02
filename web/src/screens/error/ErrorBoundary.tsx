@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { ErrorScreen } from './Loading'
+import { ErrorScreen } from './ErrorScreen'
 
 /** Catches a crash anywhere in the app and shows the error page instead of a blank screen. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
