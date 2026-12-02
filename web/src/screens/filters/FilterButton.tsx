@@ -1,4 +1,4 @@
-import { Icon } from '@/components/icons/icons'
+import { FiltersIcon } from '@/components/icons/icons'
 
 /** The icon button that opens the filters on a phone, with a count. */
 export function FilterButton({
@@ -27,9 +27,7 @@ export function FilterButton({
         count ? 'border-yellow' : 'border-chalk/55'
       } ${className}`}
     >
-      <Icon size={20}>
-        <path d="M4 6h16M7 12h10M10 18h4" />
-      </Icon>
+      <FiltersIcon size={20} />
       {count > 0 && (
         <span
           aria-hidden="true"

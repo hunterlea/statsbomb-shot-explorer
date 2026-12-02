@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { GROUP_ORDER, featureCount, modelXg, type Model, type Prediction } from '@/models/xgModels'
 import type { Shot } from '@/data/schemas'
-import { Icon } from '@/components/icons/icons'
+import { ChevronLeftIcon } from '@/components/icons/icons'
 import { FeatureGroup } from './FeaturePanel'
 import { ShotData } from './ShotData'
 import { TopBar } from '@/components/ui/TopBar'
@@ -45,9 +45,7 @@ export function PushedModel({
             aria-label="Back to the shot"
             className="icon-btn"
           >
-            <Icon size={20}>
-              <path d="M15 6l-6 6 6 6" />
-            </Icon>
+            <ChevronLeftIcon size={20} />
           </button>
         }
       />

@@ -1,5 +1,4 @@
-import { Icon } from '@/components/icons/icons'
-
+/** A square button holding one 20px icon, such as `<CrossIcon size={20} />`. */
 export function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
@@ -9,7 +8,7 @@ export function IconButton({ label, onClick, children }: { label: string; onClic
       title={label}
       className="icon-btn"
     >
-      <Icon size={20}>{children}</Icon>
+      {children}
     </button>
   )
 }

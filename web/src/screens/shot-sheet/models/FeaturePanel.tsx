@@ -1,6 +1,6 @@
 import { GROUPS, GROUP_ORDER, featureCount, featureValue, type GroupId, type Model } from '@/models/xgModels'
 import { featureFilter } from '@/models/filters'
-import { Icon } from '@/components/icons/icons'
+import { FunnelIcon } from '@/components/icons/icons'
 import type { FilterBy } from '@/screens/shot-sheet/types'
 import { MISSING } from '@/utils/format'
 
@@ -99,9 +99,11 @@ export function FeatureGroup({
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="num text-[13px] font-semibold whitespace-nowrap">{value}</span>
-                    <Icon size={12} solid={filtering} className={`shrink-0 ${filtering ? 'text-ink' : 'text-faint group-hover/f:text-muted'}`}>
-                      <path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" />
-                    </Icon>
+                    <FunnelIcon
+                      size={12}
+                      solid={filtering}
+                      className={`shrink-0 ${filtering ? 'text-ink' : 'text-faint group-hover/f:text-muted'}`}
+                    />
                   </span>
                 </button>
               )

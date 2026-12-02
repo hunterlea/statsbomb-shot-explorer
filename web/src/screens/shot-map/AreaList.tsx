@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { PlotShot } from '@/data/queries'
 import { useAreaShots } from './useAreaShots'
-import { CrossIcon, Icon } from '@/components/icons/icons'
+import { ChevronRightIcon, CrossIcon } from '@/components/icons/icons'
 import { formatCount, formatXg } from '@/utils/format'
 
 type Props = {
@@ -96,9 +96,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
               <span className="num flex-none text-[15px] font-bold">
                 {formatXg(r.statsbomb_xg)}
               </span>
-              <Icon size={20} className="flex-none text-muted">
-                <path d="M9 6l6 6-6 6" />
-              </Icon>
+              <ChevronRightIcon size={20} className="flex-none text-muted" />
             </button>
           </li>
         ))}

@@ -1,7 +1,7 @@
 import { GROUPS, GROUP_ORDER, MODELS, featureCount, modelXg, type ModelId, type Prediction } from '@/models/xgModels'
 import { hasPredictions } from '@/data/duck'
 import type { Shot } from '@/data/schemas'
-import { Icon } from '@/components/icons/icons'
+import { ChevronRightIcon } from '@/components/icons/icons'
 import { XG_DIGITS, formatXg } from '@/utils/format'
 
 /** "xG by model": StatsBomb's benchmark, then M1 to M5. */
@@ -149,9 +149,7 @@ export function XgRow({
       </span>
       {chevron && (
         <span aria-hidden="true" className="row-span-3 grid place-items-center self-center text-muted">
-          <Icon size={20}>
-            <path d="M9 6l6 6-6 6" />
-          </Icon>
+          <ChevronRightIcon size={20} />
         </span>
       )}
       <span aria-hidden="true" className="col-span-2 flex h-1.5 gap-0.5">

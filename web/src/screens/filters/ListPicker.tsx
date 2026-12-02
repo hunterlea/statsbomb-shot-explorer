@@ -1,5 +1,5 @@
 import { filterOnField, setTicked, shownValue, splitList, type FieldKey, type Filter } from '@/models/filters'
-import { Icon } from '@/components/icons/icons'
+import { ChevronDownIcon } from '@/components/icons/icons'
 import { Checklist } from './Checklist'
 import { PLURAL } from './constants'
 
@@ -56,9 +56,7 @@ export function ListPicker({
       >
         {label && <span className={`min-w-0 truncate text-left text-chalk/85 ${mono ? 'font-mono text-[13px]' : ''}`}>{label}</span>}
         <span className={`ml-auto max-w-[60%] flex-none truncate text-right ${active ? 'font-semibold' : ''}`}>{summary(field, filters)}</span>
-        <Icon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}>
-          <path d="M6 9l6 6 6-6" />
-        </Icon>
+        <ChevronDownIcon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {trailing}
       </div>

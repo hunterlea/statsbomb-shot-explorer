@@ -1,6 +1,6 @@
 import type { FieldKey } from '@/models/filters'
 import type { Shot } from '@/data/schemas'
-import { Icon } from '@/components/icons/icons'
+import { FunnelIcon } from '@/components/icons/icons'
 import { formatField } from '@/utils/format'
 import { metres } from '@/utils/units'
 
@@ -59,9 +59,7 @@ export function ShotDetails({
               <span className="text-[13px] text-muted">{c.label}</span>
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate text-[14px] font-semibold">{c.shown}</span>
-                <Icon size={16} solid={on} className={`shrink-0 ${on ? 'text-ink' : 'text-muted'}`}>
-                  <path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" />
-                </Icon>
+                <FunnelIcon size={16} solid={on} className={`shrink-0 ${on ? 'text-ink' : 'text-muted'}`} />
               </span>
             </button>
           )

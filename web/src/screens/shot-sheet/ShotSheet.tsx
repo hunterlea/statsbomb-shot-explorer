@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MODELS, type FreezeLayer, type ModelId } from '@/models/xgModels'
 import type { FieldKey } from '@/models/filters'
 import type { Shot } from '@/data/schemas'
-import { Icon } from '@/components/icons/icons'
+import { ChevronLeftIcon, CrossIcon } from '@/components/icons/icons'
 import { useIsPhone } from '@/hooks/useIsPhone'
 import { usePlayersInShot } from './usePlayersInShot'
 import { useShotPrediction } from './useShotPrediction'
@@ -158,7 +158,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
               title="Shot analysis"
               button={
                 <IconButton label="Close shot analysis" onClick={onMinimise}>
-                  <path d="M6 6l12 12M18 6L6 18" />
+                  <CrossIcon size={20} />
                 </IconButton>
               }
             />
@@ -187,7 +187,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
                 {/* One button: it minimises to the "Shot analysis" tab, as
                     clicking anywhere outside the sheet does. */}
                 <IconButton label="Minimise shot analysis" onClick={onMinimise}>
-                  <path d="M6 6l12 12M18 6L6 18" />
+                  <CrossIcon size={20} />
                 </IconButton>
               </div>
             </div>
@@ -278,9 +278,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
           }`}
           style={{ background: goal ? 'var(--color-yellow)' : 'var(--color-chalk)' }}
         >
-          <Icon size={20}>
-            <path d="M15 6l-6 6 6 6" />
-          </Icon>
+          <ChevronLeftIcon size={20} />
           <span className="rotate-180 font-display text-[24px] font-bold whitespace-nowrap [writing-mode:vertical-rl]">
             Shot analysis
           </span>
