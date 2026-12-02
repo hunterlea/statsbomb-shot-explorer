@@ -179,16 +179,10 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
               <div className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                   <h2 className="m-0 font-display text-[40px] leading-none font-bold md:text-[52px]">{shot.outcome}</h2>
-                  <span className="inline-flex items-baseline gap-1.5" title="StatsBomb's own xG for this shot">
-                    <span className="text-[12px] font-semibold text-ink-soft">StatsBomb xG</span>
-                    <span className="num font-display text-[20px] leading-none font-bold">
-                      {formatXg(shot.statsbomb_xg)}
-                    </span>
+                  <span className="text-[14px] text-ink-soft">
+                    {shot.player_name}, {shot.team}
                   </span>
                 </div>
-                <span className="text-[14px] text-ink-soft">
-                  {shot.player_name}, {shot.team}
-                </span>
               </div>
               <div className="flex shrink-0 items-center gap-1 max-md:hidden">
                 {/* One button: it minimises to the "Shot analysis" tab, as
