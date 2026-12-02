@@ -22,8 +22,9 @@ import { formatXg, prettyName } from '@/utils/format'
 import { isOutsideModelSet } from '@/utils/shot'
 
 /**
- * Everything about one shot: a Shot page (freeze frame, goal mouth, details)
- * and, for modelled shots, a Models page. Minimising leaves a tab to restore it.
+ * Everything about one shot: a Shot page (freeze frame, then goal mouth and
+ * details under it) and, for modelled shots, a Models page. On a desktop both
+ * pages keep the xG by model list on the right. Minimising leaves a tab to restore it.
  */
 
 type Props = {
@@ -256,11 +257,24 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
               <ShotDetails shot={shot} row={row} chips={chips} onFilter={onFilter} isFiltered={isFiltered} />
             </div>
           ) : (
-            <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(320px,380px)] gap-5 px-6 py-4">
-              <PitchPart shot={shot} players={players} loading={loading} layers={layers} onToggleLayer={toggleLayer} withFrame={withFrame} onWithFrame={setWithFrame} fit />
-              <div className="thin-scroll flex min-h-0 flex-col gap-3 overflow-y-auto pr-1">
+            <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(300px,380px)] gap-5 px-6 py-4">
+              {/* The pitch fills the visible height; the goal mouth and the
+                  shot's details follow under it as the column scrolls. */}
+              <div className="thin-scroll flex min-h-0 flex-col gap-4 overflow-y-auto pr-1 [&>*]:flex-none">
+                <div className="h-full">
+                  <PitchPart shot={shot} players={players} loading={loading} layers={layers} onToggleLayer={toggleLayer} withFrame={withFrame} onWithFrame={setWithFrame} fit />
+                </div>
                 <BallPart shot={shot} />
-                <ShotDetails shot={shot} row={row} chips={chips} onFilter={onFilter} isFiltered={isFiltered} oneColumn />
+                <ShotDetails shot={shot} row={row} chips={chips} onFilter={onFilter} isFiltered={isFiltered} />
+              </div>
+              <div className="thin-scroll min-h-0 overflow-y-auto pr-1">
+                <ModelList
+                  shot={shot}
+                  prediction={prediction}
+                  excludedReason={typeof row.excluded_reason === 'string' ? row.excluded_reason : null}
+                  selected={modelId}
+                  onSelect={setChosen}
+                />
               </div>
             </div>
           )}

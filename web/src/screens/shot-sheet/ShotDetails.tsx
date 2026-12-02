@@ -16,15 +16,12 @@ export function ShotDetails({
   chips,
   onFilter,
   isFiltered,
-  oneColumn = false,
 }: {
   shot: Shot
   row: Record<string, unknown>
   chips: Chip[]
   onFilter: (field: FieldKey, value: string) => void
   isFiltered: (field: FieldKey, value: string) => boolean
-  /** One column, for the narrow side panel. */
-  oneColumn?: boolean
 }) {
   const fields: [string, unknown][] = [
     ['Shot type', shot.shot_type],
@@ -39,11 +36,7 @@ export function ShotDetails({
     <section aria-label="Shot details" className="overflow-hidden rounded-control border border-line bg-card">
       <div className="border-b border-line px-3.5 py-2.5 font-display text-[20px] font-bold">Shot details</div>
       <div
-        className={
-          oneColumn
-            ? 'grid grid-cols-1 [&>*:last-child]:border-b-0'
-            : 'grid grid-cols-1 sm:grid-cols-2 sm:[&>*:nth-child(odd)]:border-r sm:[&>*:nth-child(odd)]:border-r-rule'
-        }
+        className="grid grid-cols-1 sm:grid-cols-2 sm:[&>*:nth-child(odd)]:border-r sm:[&>*:nth-child(odd)]:border-r-rule"
       >
         {chips.map((c) => {
           const on = isFiltered(c.field, c.value)
