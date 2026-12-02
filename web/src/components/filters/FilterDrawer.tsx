@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { pillCount } from '../../filters'
+import { pillCount } from '@/filters'
 import { Drawer, DrawerFooter, DrawerHeader } from './Drawer'
 import { FilterPanel, type PanelProps } from './FilterPanel'
-import { formatCount } from '../../utils/format'
+import { formatCount } from '@/utils/format'
 
 /** The panel as a drawer from the left, for phones. */
 export function FilterDrawer({

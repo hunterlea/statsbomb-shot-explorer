@@ -1,5 +1,5 @@
-import type { FreezeLayer } from '../../features'
-import type { FieldKey } from '../../filters'
+import type { FreezeLayer } from '@/features'
+import type { FieldKey } from '@/filters'
 
 export type Nearby = {
   index: number
@@ -8,7 +8,7 @@ export type Nearby = {
   onStep: (delta: 1 | -1) => void
 }
 
-export { XG_DIGITS } from '../../utils/format'
+export { XG_DIGITS } from '@/utils/format'
 
 /** The feature drawings shown when a shot opens. */
 export const DEFAULT_LAYERS: Record<FreezeLayer, boolean> = {

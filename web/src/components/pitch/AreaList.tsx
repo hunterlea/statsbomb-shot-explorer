@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import type { PlotShot } from '../../queries'
-import { useAreaShots } from '../../hooks/useAreaShots'
-import { CrossIcon, Icon } from '../ui/icons'
-import { formatCount, formatXg } from '../../utils/format'
+import type { PlotShot } from '@/queries'
+import { useAreaShots } from '@/hooks/useAreaShots'
+import { CrossIcon, Icon } from '@/components/ui/icons'
+import { formatCount, formatXg } from '@/utils/format'
 
 type Props = {
   shots: PlotShot[]

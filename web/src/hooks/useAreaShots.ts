@@ -1,4 +1,4 @@
-import { shotSummaries, type PlotShot, type ShotSummary } from '../queries'
+import { shotSummaries, type PlotShot, type ShotSummary } from '@/queries'
 import { useAsync } from './useAsync'
 
 /** One summary row per shot in a square, or null while they load. */

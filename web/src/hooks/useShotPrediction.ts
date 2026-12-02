@@ -1,5 +1,5 @@
-import type { Prediction } from '../features'
-import { predictionFor } from '../queries'
+import type { Prediction } from '@/features'
+import { predictionFor } from '@/queries'
 import { useAsync } from './useAsync'
 
 /** The shot's row of predictions.parquet, or null while loading or when it has none. */

@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { FreezeLayer } from '../../features'
-import type { Player, Shot } from '../../types'
+import type { FreezeLayer } from '@/features'
+import type { Player, Shot } from '@/types'
 import { FreezeFrame, FreezeFrameKey, frameAspect } from './FreezeFrame'
 import { ballEndOf, ballFlight } from './ballFlight'
 import { LAYER_LABELS, NO_LAYERS } from './sheetParts'
-import { SegmentedControl } from '../ui/SegmentedControl'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 
 /**
  * The Shot page's pitch: the freeze frame with every player and the ball's

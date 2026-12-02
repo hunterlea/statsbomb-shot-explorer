@@ -1,6 +1,6 @@
-import { Icon } from '../ui/icons'
+import { Icon } from '@/components/ui/icons'
 import type { Nearby } from './sheetParts'
-import { formatCount } from '../../utils/format'
+import { formatCount } from '@/utils/format'
 
 /** Previous and next through the shots around this one. */
 export function NearbyStepper({ nearby, phone }: { nearby: Nearby; phone: boolean }) {

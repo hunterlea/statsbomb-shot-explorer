@@ -1,7 +1,7 @@
-import type { Shot } from '../../types'
+import type { Shot } from '@/types'
 import { speedKmh } from './ballFlight'
-import { formatField } from '../../utils/format'
-import { YARD, metres } from '../../utils/units'
+import { formatField } from '@/utils/format'
+import { YARD, metres } from '@/utils/units'
 
 /** The shot's own StatsBomb fields, as recorded. */
 export function ShotData({ row, shot }: { row: Record<string, unknown>; shot: Shot }) {

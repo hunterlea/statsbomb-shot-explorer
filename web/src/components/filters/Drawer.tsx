@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { CrossIcon } from '../ui/icons'
+import { CrossIcon } from '@/components/ui/icons'
 
 /** A sheet from the left over a dimmed page, with Escape and a focus trap. */
 export function Drawer({

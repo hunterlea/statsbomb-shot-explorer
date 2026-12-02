@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { PlotShot } from '../../queries'
+import type { PlotShot } from '@/queries'
 import { HalfPitchLines } from './HalfPitchLines'
-import { formatCount } from '../../utils/format'
-import { HALF_DEPTH, HALF_WIDTH } from '../../utils/pitchGeometry'
+import { formatCount } from '@/utils/format'
+import { HALF_DEPTH, HALF_WIDTH } from '@/utils/pitchGeometry'
 
 /**
  * The shot map: the attacking half of the pitch, goal at the top.

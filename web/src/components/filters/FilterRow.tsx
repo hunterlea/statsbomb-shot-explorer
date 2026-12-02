@@ -1,5 +1,5 @@
-import { fieldSpec, setFieldFilter, type Filter } from '../../filters'
-import { CrossIcon } from '../ui/icons'
+import { fieldSpec, setFieldFilter, type Filter } from '@/filters'
+import { CrossIcon } from '@/components/ui/icons'
 import { ListPicker } from './ListPicker'
 import { RangeRow } from './RangeRow'
 

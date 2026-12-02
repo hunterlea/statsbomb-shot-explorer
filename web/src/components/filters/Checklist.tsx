@@ -8,10 +8,10 @@ import {
   tickedValues,
   type FieldKey,
   type Filter,
-} from '../../filters'
+} from '@/filters'
 import { SearchField } from './SearchField'
 import { PLURAL } from './filterParts'
-import { formatCount } from '../../utils/format'
+import { formatCount } from '@/utils/format'
 
 /** A checklist of values; the actions work on what the search shows. */
 export function Checklist({

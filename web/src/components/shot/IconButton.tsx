@@ -1,4 +1,4 @@
-import { Icon } from '../ui/icons'
+import { Icon } from '@/components/ui/icons'
 
 export function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (

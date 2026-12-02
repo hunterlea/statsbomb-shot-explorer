@@ -3,7 +3,7 @@
  * ball rolling towards goal, and each step in plain words.
  */
 
-import { CheckIcon } from '../ui/icons'
+import { CheckIcon } from '@/components/ui/icons'
 import { Masthead } from './Masthead'
 
 export type Stage = 'engine' | 'data' | 'filters'

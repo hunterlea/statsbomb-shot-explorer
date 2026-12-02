@@ -1,5 +1,5 @@
 import type { Ref } from 'react'
-import { SearchIcon } from '../ui/icons'
+import { SearchIcon } from '@/components/ui/icons'
 
 const TONES = {
   /** On the green panel. */

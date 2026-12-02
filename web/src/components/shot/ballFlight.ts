@@ -1,4 +1,4 @@
-import { YARD } from '../../utils/units'
+import { YARD } from '@/utils/units'
 /**
  * The ball after the strike. Recorded: where it ended (z, the height, is
  * missing for blocked and wayward shots). Derived: ground distance, and speed

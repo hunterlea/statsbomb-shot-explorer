@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
-import { GROUP_ORDER, featureCount, modelXg, type Model, type Prediction } from '../../features'
-import type { Shot } from '../../types'
-import { Icon } from '../ui/icons'
+import { GROUP_ORDER, featureCount, modelXg, type Model, type Prediction } from '@/features'
+import type { Shot } from '@/types'
+import { Icon } from '@/components/ui/icons'
 import { FeatureGroup } from './FeaturePanel'
 import { ShotData } from './ShotData'
 import { TopBar } from './TopBar'
 import { type FilterBy } from './sheetParts'
-import { SegmentedControl } from '../ui/SegmentedControl'
-import { formatXg } from '../../utils/format'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { formatXg } from '@/utils/format'
 
 /** Phone only: one model's page, pushed over the shot. */
 export function PushedModel({

@@ -9,9 +9,9 @@ import {
   setFieldFilter,
   type FieldKey,
   type Filter,
-} from '../../filters'
-import { GROUPS, type GroupId } from '../../features'
-import { CheckIcon, PlusIcon } from '../ui/icons'
+} from '@/filters'
+import { GROUPS, type GroupId } from '@/features'
+import { CheckIcon, PlusIcon } from '@/components/ui/icons'
 import { SearchField } from './SearchField'
 import { Drawer, DrawerFooter, DrawerHeader } from './Drawer'
 import { OWN_SECTION } from './filterParts'

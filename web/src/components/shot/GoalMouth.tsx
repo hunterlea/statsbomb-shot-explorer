@@ -1,6 +1,6 @@
 import { BAR, POST_L, POST_R, type Flight } from './ballFlight'
 import { BallGlyph } from './Ball'
-import { YARD } from '../../utils/units'
+import { YARD } from '@/utils/units'
 
 /**
  * The goal from the front, with the ball at its end y and z (for a save, where

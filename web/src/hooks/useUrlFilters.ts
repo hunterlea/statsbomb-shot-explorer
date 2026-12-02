@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { filtersFromUrl, filtersToUrl, type Filter } from '../filters'
+import { filtersFromUrl, filtersToUrl, type Filter } from '@/filters'
 
 /** The filters, kept in the URL. */
 export function useUrlFilters() {

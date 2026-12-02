@@ -13,9 +13,9 @@
  */
 
 import { GROUPS, GROUP_ORDER, type Feature, type GroupId } from './features'
-import { sqlText } from './utils/sql'
-import { YARD } from './utils/units'
-import { prettyName } from './utils/format'
+import { sqlText } from '@/utils/sql'
+import { YARD } from '@/utils/units'
+import { prettyName } from '@/utils/format'
 
 /** Which operators each kind of field allows. */
 export type Operator =

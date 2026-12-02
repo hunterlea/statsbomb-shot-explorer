@@ -1,4 +1,4 @@
-import { filterOnField, setFieldFilter, splitList, type Filter } from '../../filters'
+import { filterOnField, setFieldFilter, splitList, type Filter } from '@/filters'
 import { segment, segmentGroup } from './filterParts'
 
 /** All, men's or women's competitions. */

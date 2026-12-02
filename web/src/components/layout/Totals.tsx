@@ -1,5 +1,5 @@
-import { totals } from '../../queries'
-import { XG_DIGITS, formatCount, formatSigned, formatXg } from '../../utils/format'
+import { totals } from '@/queries'
+import { XG_DIGITS, formatCount, formatSigned, formatXg } from '@/utils/format'
 
 export type TotalCounts = Awaited<ReturnType<typeof totals>>
 

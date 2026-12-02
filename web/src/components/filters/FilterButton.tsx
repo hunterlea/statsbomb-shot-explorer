@@ -1,4 +1,4 @@
-import { Icon } from '../ui/icons'
+import { Icon } from '@/components/ui/icons'
 
 /** The icon button that opens the filters on a phone, with a count. */
 export function FilterButton({

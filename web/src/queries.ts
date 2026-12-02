@@ -5,10 +5,10 @@
  * db/duck.ts — `shots`, `freeze_frames`, `matches`.
  */
 
-import { hasPredictions, query } from './db/duck'
+import { hasPredictions, query } from '@/db/duck'
 import { groupCountSchema, playerSchema, shotSchema, parseRow } from './types'
 import type { GroupCount, Player, Shot } from './types'
-import { sqlText } from './utils/sql'
+import { sqlText } from '@/utils/sql'
 
 /** Every competition we have matches for, with how many. */
 export async function competitions(): Promise<GroupCount[]> {
