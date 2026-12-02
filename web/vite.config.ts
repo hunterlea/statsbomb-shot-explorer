@@ -1,14 +1,12 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 /**
- * Fills in the site's own address and writes robots.txt and sitemap.xml.
- *
- * Set SITE_URL (for example https://shots.example.com) in the environment or
- * in web/.env.production.local when building for the live site. Share
- * previews need full addresses, so the canonical link, og:url and the
- * sitemap are only written when SITE_URL is set.
+ * Fills in SITE_URL and writes robots.txt and sitemap.xml. The canonical link,
+ * og:url and the sitemap are only written when SITE_URL is set.
  */
 function siteUrl(url: string): Plugin {
   const base = url.replace(/\/+$/, '')
@@ -39,6 +37,12 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [react(), tailwindcss(), siteUrl(env.SITE_URL ?? '')],
+    // `@/x` is `src/x`. Keep in step with "paths" in tsconfig.app.json.
+    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+    define: {
+      // The thesis link shows "Coming soon" until public/thesis.pdf is there.
+      'import.meta.env.HAS_THESIS': JSON.stringify(existsSync(fileURLToPath(new URL('./public/thesis.pdf', import.meta.url)))),
+    },
     server: {
       // DuckDB-WASM fetches the Parquet files with HTTP range requests. Vite's
       // dev server does not advertise Accept-Ranges by default, which makes

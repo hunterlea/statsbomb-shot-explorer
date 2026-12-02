@@ -1,15 +1,9 @@
 @import 'tailwindcss';
 
 /*
- * Matchday pitch.
- *
- * The page is the grass: a deep green with faint mow stripes. Chalk white is
- * the second colour, for the header, the sheet and every line on the pitch.
- * Yellow is the only accent and it always means the same things: a goal, an
- * applied filter, or the thing to look at next.
- *
- * Type: Barlow for text, Barlow Condensed for headings and big numbers, and a
- * plain monospace for feature names, which are code identifiers.
+ * Grass page, chalk for surfaces and lines, yellow as the only accent (a goal,
+ * an applied filter, or what to look at next). Barlow for text, Barlow
+ * Condensed for headings and numbers, monospace for feature names.
  *
  * Type scale. Text: 12, 13, 14, 15px. Headings and big numbers: 20, 24, 30,
  * and 52px for the shot's outcome (40px on phones). Every sheet and drawer
@@ -38,6 +32,12 @@
   --color-keeper: #ff8a3d;
   /* Lines a little stronger than --color-line: input borders, handles. */
   --color-line-strong: #c9d6cc;
+  /* Light tints for the xG by model cards: StatsBomb's benchmark, models
+     without the freeze frame (green, like S and C), and with it (yellow,
+     like F and X). */
+  --color-tint-statsbomb: #eceff3;
+  --color-tint-no-frame: #e4f1e8;
+  --color-tint-frame: #fff5d1;
   /* Cards that sit on the chalk sheet. */
   --color-card: #ffffff;
   /* The filter drawer and its footer, over the dimmed page. */

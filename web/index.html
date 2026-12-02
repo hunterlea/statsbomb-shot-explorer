@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>xG Shot Explorer: every shot from StatsBomb open data</title>
+    <title>xG Shot Explorer: StatsBomb shots and Honours Project on freeze-frame context in xG models</title>
     <meta
       name="description"
-      content="Explore over 100,000 football shots from StatsBomb's open data. Filter by player, team and situation, and compare expected goals models shot by shot."
+      content="Explore StatsBomb open-data shots and compare xG models from Alan Hunter and Rejoice Mhuru's honours project on freeze-frame context in xG models. Filter by player, team or competition and open any shot."
     />
     <meta name="theme-color" content="#1d6b3c" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -17,10 +17,10 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="xG Shot Explorer" />
-    <meta property="og:title" content="xG Shot Explorer" />
+    <meta property="og:title" content="xG Shot Explorer: StatsBomb shots and Honours Project on freeze-frame context in xG models" />
     <meta
       property="og:description"
-      content="Explore over 100,000 football shots from StatsBomb's open data and compare expected goals models shot by shot."
+      content="Explore StatsBomb open-data shots and compare xG models from Alan Hunter and Rejoice Mhuru's honours project on freeze-frame context in xG models."
     />
     <meta property="og:image" content="%SITE_URL%/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -31,7 +31,7 @@
     <meta name="twitter:title" content="xG Shot Explorer" />
     <meta
       name="twitter:description"
-      content="Explore over 100,000 football shots from StatsBomb's open data and compare expected goals models shot by shot."
+      content="Explore StatsBomb open-data shots and compare xG models from Alan Hunter and Rejoice Mhuru's honours project on freeze-frame context in xG models."
     />
     <meta name="twitter:image" content="%SITE_URL%/og-image.png" />
 
@@ -41,14 +41,18 @@
         "@type": "WebApplication",
         "name": "xG Shot Explorer",
         "url": "%SITE_URL%/",
-        "description": "Explore over 100,000 football shots from StatsBomb's open data and compare expected goals models shot by shot.",
+        "description": "Explore StatsBomb open-data shots and compare xG models from Alan Hunter and Rejoice Mhuru's honours project on freeze-frame context in xG models.",
         "applicationCategory": "SportsApplication",
         "operatingSystem": "Any",
         "browserRequirements": "Requires JavaScript and WebAssembly",
         "isAccessibleForFree": true,
         "inLanguage": "en-GB",
         "image": "%SITE_URL%/og-image.png",
-        "author": { "@type": "Person", "name": "hunterlea", "url": "https://github.com/hunterlea" },
+        "author": { "@type": "Person", "name": "Leanne Hunter", "url": "https://github.com/hunterlea" },
+        "contributor": [
+          { "@type": "Person", "name": "Alan Hunter", "url": "https://github.com/alangrayhunter" },
+          { "@type": "Person", "name": "Rejoice Mhuru" }
+        ],
         "isBasedOn": {
           "@type": "Dataset",
           "name": "StatsBomb Open Data",
@@ -69,10 +73,17 @@
       <noscript>
         <h1>xG Shot Explorer</h1>
         <p>
-          Explore over 100,000 football shots from StatsBomb's open data. Filter by competition, season, team, player
-          and situation, see every shot on the pitch, and compare expected goals models shot by shot. This site needs
-          JavaScript to run.
+          A website for exploring football shots from StatsBomb Open Data, and for seeing the results of Alan Hunter
+          and Rejoice Mhuru's honours project, which asked whether freeze-frame context improves expected goals (xG)
+          models.
         </p>
+        <p>
+          Every shot is drawn on a pitch. Filter by player, team or competition, and, for the shots used in the
+          project's models, by any model feature. Open a shot to see its freeze frame, where the ball went, and
+          StatsBomb's xG; modelled shots also show xG from the project's five models, each fitted as both a logistic
+          regression and XGBoost.
+        </p>
+        <p>This site needs JavaScript to run.</p>
         <p>Data: <a href="https://github.com/hudl/open-data">StatsBomb Open Data</a>.</p>
       </noscript>
     </div>

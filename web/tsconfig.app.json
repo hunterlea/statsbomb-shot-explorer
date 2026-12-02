@@ -16,6 +16,10 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
+    /* `@/x` is `src/x`, so imports read the same from any folder. Keep in step
+       with resolve.alias in vite.config.ts. */
+    "paths": { "@/*": ["./src/*"] },
+
     /* Type checking. This matters more than usual here: filter state and
        query results flow between DuckDB, the URL and the components.
        Without strict mode a renamed column is a silent undefined at runtime
