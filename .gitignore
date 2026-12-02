@@ -23,6 +23,7 @@ scratch/
 node_modules/
 web/dist/
 web/public/data/
+web/public/thesis.pdf
 # Copied from node_modules by npm install (postinstall), ~37 MB
 web/public/duckdb-wasm/
 
