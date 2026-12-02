@@ -4,23 +4,40 @@ export type FooterLink = {
   icon: React.ReactNode
   text: string
   sub: string
-  /** Leave out for something not published yet. */
   href?: string
   external?: boolean
 }
 
 export const RESEARCH: FooterLink[] = [
-  { icon: <DocIcon />, text: 'Thesis', sub: 'Honours project, PDF' },
-  { icon: <PosterIcon />, text: 'Research poster', sub: 'The findings on one page' },
-  { icon: <NewsIcon />, text: 'Article summary', sub: 'A short read on the findings' },
+  { 
+    icon: <DocIcon />, 
+    text: 'Download full thesis', 
+    sub: "'Spatially enhanced xG: Does freeze-frame context improve shot outcome prediction in football?' by Alan Hunter and Rejoice Mhuru",
+    external: true,
+    href: ''
+  },
+  // { 
+  //   icon: <PosterIcon />, 
+  //   text: 'View research poster', 
+  //   sub: 'The findings on one page' ,
+  //   external: true,
+  //   href: ''
+  // },
+  // { 
+  //   icon: <NewsIcon />,
+  //   text: 'Read article summary', 
+  //   sub: 'A short article written by Alan Hunter on the findings',
+  //   external: true,
+  //   href: ''
+  // },
 ]
 
 export const CODE: FooterLink[] = [
   {
     icon: <GitHubIcon />,
-    text: 'Honours-Project-xG',
+    text: 'spatial-xG',
     sub: 'alangrayhunter',
-    href: 'https://github.com/alangrayhunter/Honours-Project-xG',
+    href: 'https://github.com/alangrayhunter/spatial-xG',
     external: true,
   },
   {
