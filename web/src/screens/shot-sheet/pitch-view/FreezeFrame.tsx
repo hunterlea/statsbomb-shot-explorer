@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import type { FreezeLayer } from '@/models/xgModels'
+import { TOOLTIP_CLASS } from '@/components/ui/tooltip'
 import type { Player } from '@/data/schemas'
 import { HalfPitchLines } from '@/components/pitch/HalfPitchLines'
 import { ballFlight, type BallEnd } from './ballFlight'
@@ -70,6 +72,13 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
   }
   if (cur < 44) open.push(`M${cur.toFixed(2)} 0.2 L44 0.2`)
 
+  // Where the pointer is over the "Goal still open" drawing, in % of the frame.
+  const [tip, setTip] = useState<{ x: number; y: number } | null>(null)
+  const tipAt = (e: React.PointerEvent<SVGElement>) => {
+    const box = e.currentTarget.ownerSVGElement?.getBoundingClientRect()
+    if (!box) return
+    setTip({ x: ((e.clientX - box.left) / box.width) * 100, y: ((e.clientY - box.top) / box.height) * 100 })
+  }
   const on = showPlayers ? layers : ({} as Partial<Record<FreezeLayer, boolean>>)
   const glow = '0 0 0 5px rgba(255,210,63,0.55)'
   const chalkGlow = '0 0 0 5px rgba(246,248,241,0.45)'
@@ -122,7 +131,7 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
           <polygon points={`${s.x},${s.y} 36,0 44,0`} fill="var(--color-chalk)" fillOpacity={0.14} stroke="var(--color-chalk)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         )}
         {on.shadow && (
-          <g>
+          <g onPointerMove={tipAt} onPointerLeave={() => setTip(null)}>
             <path d={shadows.join(' ') || 'M0 0'} fill="var(--color-grass-deep)" fillOpacity={0.42} />
             <path d={open.join(' ') || 'M0 0'} fill="none" stroke="var(--color-yellow)" strokeWidth={5} vectorEffect="non-scaling-stroke" />
           </g>
@@ -213,6 +222,16 @@ export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }
             </span>
           )}
         </>
+      )}
+      {tip && on.shadow && (
+        <div
+          role="tooltip"
+          className={`${TOOLTIP_CLASS} pointer-events-none absolute z-30 w-[min(240px,70%)] ${tip.x > 50 ? '-translate-x-full' : ''}`}
+          style={{ left: `calc(${tip.x}% ${tip.x > 50 ? '- 12px' : '+ 12px'})`, top: `calc(${tip.y}% + 12px)` }}
+        >
+          <strong className="block font-semibold">Goal still open</strong>
+          The dark areas are the goal hidden behind defenders. The yellow line is the part still open.
+        </div>
       )}
     </div>
   )
