@@ -23,9 +23,9 @@ export function ModelList({
   onOpen?: (id: ModelId) => void
 }) {
   const goal = shot.goal === 1
-  const groups: { name: string; ids: ModelId[] }[] = [
-    { name: 'Without freeze frame', ids: ['M1', 'M3'] },
-    { name: 'With freeze frame', ids: ['M2', 'M4', 'M5'] },
+  const groups: { name: string; ids: ModelId[]; tint: string }[] = [
+    { name: 'Without freeze frame', ids: ['M1', 'M3'], tint: 'var(--color-tint-no-frame)' },
+    { name: 'With freeze frame', ids: ['M2', 'M4', 'M5'], tint: 'var(--color-tint-frame)' },
   ]
   const anyLoaded = (['M1', 'M2', 'M3', 'M4', 'M5'] as ModelId[]).some((id) => modelXg(id, prediction).value != null)
   const train = prediction?.set === 'train'
@@ -79,6 +79,7 @@ export function ModelList({
           sub="StatsBomb's own model, for comparison"
           value={shot.statsbomb_xg}
           goal={goal}
+          tint="var(--color-tint-statsbomb)"
           segments={[{ flex: 1, bg: 'repeating-linear-gradient(90deg,var(--color-line-strong) 0 4px,transparent 4px 8px)' }]}
         />
       </div>
@@ -100,6 +101,7 @@ export function ModelList({
                 sub={[`${m.groups.join(' + ')}, ${featureCount(m)} features`, ...extra].join(' · ')}
                 value={xg.value}
                 goal={goal}
+                tint={grp.tint}
                 selected={!onOpen && selected === id}
                 chevron={!!onOpen}
                 onClick={() => (onOpen ? onOpen(id) : onSelect(id))}
@@ -125,6 +127,7 @@ export function XgRow({
   chevron,
   onClick,
   segments,
+  tint,
 }: {
   label: string
   sub: string
@@ -135,6 +138,8 @@ export function XgRow({
   chevron?: boolean
   onClick?: () => void
   segments: { flex: number; bg: string }[]
+  /** The card's light background, by kind of model. */
+  tint: string
 }) {
   const has = value != null
   const result = goal ? 1 : 0
@@ -188,7 +193,7 @@ export function XgRow({
   } min-h-14 items-center gap-x-2.5 gap-y-1.5 rounded-lg border-2 px-2.5 py-2 text-left text-ink`
   if (!onClick) {
     return (
-      <div className={cls} style={{ background: 'var(--color-chalk)', borderColor: 'var(--color-rule)' }}>
+      <div className={cls} style={{ background: tint, borderColor: 'var(--color-rule)' }}>
         {body}
       </div>
     )
@@ -200,7 +205,7 @@ export function XgRow({
       aria-pressed={chevron ? undefined : selected}
       aria-label={chevron ? `${label}, xG ${has ? value.toFixed(XG_DIGITS) : 'not available'}. Show its features` : undefined}
       className={cls}
-      style={{ background: selected ? 'var(--color-card)' : 'transparent', borderColor: selected ? 'var(--color-ink)' : 'var(--color-line)' }}
+      style={{ background: tint, borderColor: selected ? 'var(--color-ink)' : 'var(--color-line)' }}
     >
       {body}
     </button>
