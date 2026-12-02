@@ -1,32 +1,24 @@
-/**
- * StatsBomb's Public Data User Agreement (clause 1.4) asks for their logo and
- * credit, and says published analysis is not their view. Links with no href
- * show as "Coming soon".
- */
-
-import { Icon } from '@/components/icons/icons'
+import { ExternalLinkIcon } from '@/components/icons/icons'
 import { CODE, type FooterLink, RESEARCH } from './footerLinks'
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t-[3px] border-yellow bg-chalk text-ink">
-      <section aria-labelledby="about-title" className="mx-auto max-w-[1600px] px-4 pt-7 md:px-10 md:pt-10">
-        <h2 id="about-title" className="m-0 mb-1.5 text-[13px] font-semibold text-muted">
-          About
+    <footer className="mt-auto border-t-4 border-yellow bg-chalk text-ink">
+      <section id="how-to-use" aria-labelledby="how-to-use-title" className="scroll-mt-16 mx-auto max-w-[1600px] px-4 pt-7 md:px-10 md:pt-10">
+        <h2 id="how-to-use-title" className="m-0 mb-1.5 text-[13px] font-semibold text-muted">
+          How to Use
         </h2>
         <div className="flex max-w-[760px] flex-col gap-2 text-[14px] leading-[1.55] text-ink-soft">
           <p className="m-0">
-            A website for exploring football shots from StatsBomb Open Data, and for seeing the results of Alan Hunter
-            and Rejoice Mhuru's honours project, which asked whether freeze-frame context improves expected goals (xG)
-            models.
+            xG Shot Explorer is a website for exploring football shots from StatsBomb Open Data. It also shows the
+            results of Alan Hunter and Rejoice Mhuru's honours project, which asks whether freeze-frame context
+            improves expected goals (xG) models.
           </p>
           <p className="m-0">
-            Every shot is drawn on a pitch (a sample of 20,000 until you add a filter). Filter by player, team or
-            competition, and, for the shots used in the project's models, by any model feature.
+            A sample of 20,000 shots are drawn on a pitch with filters to narrow the selection. You can filter by data points from StatsBomb (e.g., player, team, competition), see only shots used in the project's models, and view model features for those shots.
           </p>
           <p className="m-0">
-            Open a shot to see its freeze frame, where the ball went, and StatsBomb's xG. Modelled shots also show xG
-            from the project's five models, each fitted as both a logistic regression and XGBoost.
+            Open a shot to see where the ball went and StatsBomb's xG. Show or hide the freeze-frame data to see what it adds, which is the question the project set out to test. Compare xG from the project's five models, each fitted as both a logistic regression and XGBoost, using Statsbomb's xG as a benchmark.
           </p>
         </div>
       </section>
@@ -118,12 +110,9 @@ function LinkRow({ link }: { link: FooterLink }) {
       <span className="mt-0.5 text-grass">{link.icon}</span>
       <span className="min-w-0">
         <span className="inline-flex flex-wrap items-center gap-1.5">
-          {link.href && link.external ? <WithExternalIcon text={link.text} /> : link.text}
-          {!link.href && (
-            <span className="rounded-full bg-yellow-soft px-2 py-px text-[12px] font-bold text-yellow-ink">
-              Coming soon
-            </span>
-          )}
+          <span className={link.href ? 'underline-offset-[3px] group-hover:underline' : undefined}>
+            {link.href && link.external ? <WithExternalIcon text={link.text} /> : link.text}
+          </span>
         </span>
         <span className="block text-[12px] font-normal text-muted">{link.sub}</span>
       </span>
@@ -134,7 +123,8 @@ function LinkRow({ link }: { link: FooterLink }) {
   return (
     <a
       href={link.href}
-      className={`${cls} hover:underline hover:underline-offset-[3px]`}
+      className={`${cls} group`}
+      {...(link.download ? { download: '' } : {})}
       {...(link.external && link.href !== '#'
         ? { target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${link.text}, ${link.sub} (opens in a new tab)` }
         : {})}
@@ -153,9 +143,7 @@ function WithExternalIcon({ text }: { text: string }) {
       <span className="whitespace-nowrap">
         {text.slice(cut + 1)}
         <span className="ml-1.5 inline-block align-[-1px]">
-          <Icon size={12}>
-            <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-          </Icon>
+          <ExternalLinkIcon size={12} />
         </span>
       </span>
     </span>
