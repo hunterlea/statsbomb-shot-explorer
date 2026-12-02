@@ -10,7 +10,7 @@ import {
   type Filter,
 } from '@/filters'
 import { SearchField } from '@/components/ui/SearchField'
-import { PLURAL } from './filterParts'
+import { PLURAL } from './constants'
 import { formatCount } from '@/utils/format'
 
 /** A checklist of values; the actions work on what the search shows. */

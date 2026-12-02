@@ -1,5 +1,5 @@
 import type { Shot } from '@/types'
-import { speedKmh } from './ballFlight'
+import { speedKmh } from '@/features/shot-sheet/pitch-view/ballFlight'
 import { formatField } from '@/utils/format'
 import { YARD, metres } from '@/utils/units'
 

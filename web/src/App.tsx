@@ -3,17 +3,17 @@ import { hasPredictions, onLoadStage, openDb } from '@/db/duck'
 import { LoadError, Loading, type Stage } from '@/components/layout/Loading'
 import { Masthead } from '@/components/layout/Masthead'
 import { rangesFor, shotColumns, shotDetail, shotsWhere, totals, valuesFor, type PlotShot } from './queries'
-import { Pitch } from '@/components/pitch/Pitch'
-import { PitchKey } from '@/components/pitch/PitchKey'
-import { AddFilterSheet } from '@/components/filters/AddFilterSheet'
-import { FilterButton } from '@/components/filters/FilterButton'
-import { FilterDrawer } from '@/components/filters/FilterDrawer'
-import { DockedFilters } from '@/components/filters/FilterPanel'
-import type { Options, Ranges } from '@/components/filters/filterParts'
+import { ShotMap } from '@/features/shot-map/ShotMap'
+import { PitchKey } from '@/features/shot-map/PitchKey'
+import { AddFilterSheet } from '@/features/filters/AddFilterSheet'
+import { FilterButton } from '@/features/filters/FilterButton'
+import { FilterDrawer } from '@/features/filters/FilterDrawer'
+import { DockedFilters } from '@/features/filters/FilterPanel'
+import type { Options, Ranges } from '@/features/filters/constants'
 import { Footer } from '@/components/layout/Footer'
-import { AreaList } from '@/components/pitch/AreaList'
+import { AreaList } from '@/features/shot-map/AreaList'
 import { useIsPhone } from '@/hooks/useIsPhone'
-import { ShotSheet } from '@/components/shot/ShotSheet'
+import { ShotSheet } from '@/features/shot-sheet/ShotSheet'
 import {
   filtersToSql,
   usableFilters,
@@ -32,8 +32,8 @@ import {
 } from './filters'
 import type { Shot } from './types'
 import './index.css'
-import { type TotalCounts, Totals } from '@/components/layout/Totals'
-import { useUrlFilters } from '@/hooks/useUrlFilters'
+import { type TotalCounts, Totals } from '@/features/shot-map/Totals'
+import { useUrlFilters } from '@/features/filters/useUrlFilters'
 import { formatCount } from '@/utils/format'
 
 type Status = 'loading' | 'ready' | 'error'
@@ -215,7 +215,7 @@ function App() {
           </div>
 
           <section aria-label="Shot map">
-            <Pitch
+            <ShotMap
               shots={shots}
               selectedId={picked?.shot.shot_id ?? null}
               selectedGoal={picked?.shot.goal === 1}
@@ -238,7 +238,7 @@ function App() {
                   onPick={(id) => pickInArea(area.shots, id)}
                 />
               )}
-            </Pitch>
+            </ShotMap>
             {area && phone && (
               <AreaList
                 shots={area.shots}

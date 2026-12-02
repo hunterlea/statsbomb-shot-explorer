@@ -14,7 +14,7 @@ import { GROUPS, type GroupId } from '@/features'
 import { CheckIcon, PlusIcon } from '@/components/icons/icons'
 import { SearchField } from '@/components/ui/SearchField'
 import { Drawer, DrawerFooter, DrawerHeader } from '@/components/ui/Drawer'
-import { OWN_SECTION } from './filterParts'
+import { OWN_SECTION } from './constants'
 
 /** Every field not in the panel, and the model features by group, each switching a panel row. */
 export function AddFilterSheet({

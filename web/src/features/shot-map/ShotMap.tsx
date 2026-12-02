@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PlotShot } from '@/queries'
-import { HalfPitchLines } from './HalfPitchLines'
+import { HalfPitchLines } from '@/components/pitch/HalfPitchLines'
 import { formatCount } from '@/utils/format'
 import { HALF_DEPTH, HALF_WIDTH } from '@/utils/pitchGeometry'
 
@@ -50,7 +50,7 @@ type Props = {
   below?: React.ReactNode
 }
 
-export function Pitch({ shots, selectedId, selectedGoal, hoverId = null, onPick, onArea, area, children, below }: Props) {
+export function ShotMap({ shots, selectedId, selectedGoal, hoverId = null, onPick, onArea, area, children, below }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })

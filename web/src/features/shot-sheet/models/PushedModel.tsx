@@ -5,7 +5,7 @@ import { Icon } from '@/components/icons/icons'
 import { FeatureGroup } from './FeaturePanel'
 import { ShotData } from './ShotData'
 import { TopBar } from '@/components/ui/TopBar'
-import { type FilterBy } from './sheetParts'
+import { type FilterBy } from '@/features/shot-sheet/types'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { formatXg } from '@/utils/format'
 

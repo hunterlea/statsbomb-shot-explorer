@@ -1,7 +1,7 @@
 import { filterOnField, setTicked, shownValue, splitList, type FieldKey, type Filter } from '@/filters'
 import { Icon } from '@/components/icons/icons'
 import { Checklist } from './Checklist'
-import { PLURAL } from './filterParts'
+import { PLURAL } from './constants'
 
 /** "All teams", "Liverpool", "3 teams", "All except Penalty". */
 export function summary(field: FieldKey, filters: Filter[]): string {

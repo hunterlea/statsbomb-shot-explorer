@@ -1,5 +1,5 @@
 import { filterOnField, setFieldFilter, splitList, type Filter } from '@/filters'
-import { segment, segmentGroup } from './filterParts'
+import { segment, segmentGroup } from './constants'
 
 /** All, men's or women's competitions. */
 export function GenderControl({ filters, onChange }: { filters: Filter[]; onChange: (next: Filter[]) => void }) {

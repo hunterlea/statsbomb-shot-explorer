@@ -3,7 +3,7 @@ import type { FreezeLayer } from '@/features'
 import type { Player, Shot } from '@/types'
 import { FreezeFrame, FreezeFrameKey, frameAspect } from './FreezeFrame'
 import { ballEndOf, ballFlight } from './ballFlight'
-import { LAYER_LABELS, NO_LAYERS } from './sheetParts'
+import { LAYER_LABELS, NO_LAYERS } from './layers'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 
 /**

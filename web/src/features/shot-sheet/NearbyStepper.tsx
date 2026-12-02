@@ -1,5 +1,5 @@
 import { Icon } from '@/components/icons/icons'
-import type { Nearby } from './sheetParts'
+import type { Nearby } from './types'
 import { formatCount } from '@/utils/format'
 
 /** Previous and next through the shots around this one. */

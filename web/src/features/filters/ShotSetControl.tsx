@@ -1,6 +1,6 @@
 import { filterOnField, setFieldFilter, type Filter } from '@/filters'
 import { hasPredictions } from '@/db/duck'
-import { segment, segmentGroup } from './filterParts'
+import { segment, segmentGroup } from './constants'
 
 export function ShotSetControl({ filters, onChange }: { filters: Filter[]; onChange: (next: Filter[]) => void }) {
   const modelled = filterOnField(filters, 'inModelSet')?.value

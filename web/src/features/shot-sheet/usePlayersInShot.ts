@@ -1,6 +1,6 @@
 import { playersInShot } from '@/queries'
 import type { Player } from '@/types'
-import { useAsync } from './useAsync'
+import { useAsync } from '@/hooks/useAsync'
 
 /** The shot's freeze frame. An empty frame and a failed query look alike, so failures are logged. */
 export function usePlayersInShot(shotId: string): { players: Player[]; loading: boolean } {

@@ -1,14 +1,4 @@
 import type { FreezeLayer } from '@/features'
-import type { FieldKey } from '@/filters'
-
-export type Nearby = {
-  index: number
-  /** Whether each nearby shot went in, for the pips. */
-  goals: boolean[]
-  onStep: (delta: 1 | -1) => void
-}
-
-export { XG_DIGITS } from '@/utils/format'
 
 /** The feature drawings shown when a shot opens. */
 export const DEFAULT_LAYERS: Record<FreezeLayer, boolean> = {
@@ -32,8 +22,3 @@ export const LAYER_LABELS: [FreezeLayer, string][] = [
 
 /** No drawings at all. */
 export const NO_LAYERS = Object.fromEntries(Object.keys(DEFAULT_LAYERS).map((l) => [l, false])) as Record<FreezeLayer, boolean>
-
-export type FilterBy = {
-  onFilter: (field: FieldKey, value: string) => void
-  isFiltered: (field: FieldKey, value: string) => boolean
-}

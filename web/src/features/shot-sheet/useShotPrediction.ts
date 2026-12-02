@@ -1,6 +1,6 @@
 import type { Prediction } from '@/features'
 import { predictionFor } from '@/queries'
-import { useAsync } from './useAsync'
+import { useAsync } from '@/hooks/useAsync'
 
 /** The shot's row of predictions.parquet, or null while loading or when it has none. */
 export function useShotPrediction(shotId: string): Prediction | null {

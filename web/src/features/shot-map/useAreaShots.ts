@@ -1,5 +1,5 @@
 import { shotSummaries, type PlotShot, type ShotSummary } from '@/queries'
-import { useAsync } from './useAsync'
+import { useAsync } from '@/hooks/useAsync'
 
 /** One summary row per shot in a square, or null while they load. */
 export function useAreaShots(shots: PlotShot[]): ShotSummary[] | null {

@@ -7,7 +7,7 @@ import { ListPicker } from './ListPicker'
 import { Pills } from './Pills'
 import { SearchBox } from './SearchBox'
 import { ShotSetControl } from './ShotSetControl'
-import { OWN_SECTION, type Options, type Ranges, SUGGESTION_FIELD } from './filterParts'
+import { OWN_SECTION, type Options, type Ranges, SUGGESTION_FIELD } from './constants'
 
 export type PanelProps = {
   filters: Filter[]
