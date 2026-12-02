@@ -15,7 +15,7 @@ const W = R - L
 const MIN_H = 3.6
 const MAX_H = 7.5
 
-export function GoalMouth({ flight }: { flight: Flight }) {
+export function GoalMouth({ flight, className = '' }: { flight: Flight; className?: string }) {
   if (flight.heightM == null) return null
   const z = flight.heightM / 0.9144
   const H = Math.min(MAX_H, Math.max(MIN_H, z + 1.2))
@@ -24,7 +24,7 @@ export function GoalMouth({ flight }: { flight: Flight }) {
   const out = flight.endY < L + 0.6 ? 'left' : flight.endY > R - 0.6 ? 'right' : z > H - 0.6 ? 'up' : null
 
   return (
-    <figure className="m-0 flex flex-col gap-1.5">
+    <figure className={`m-0 flex flex-col gap-1.5 ${className}`}>
       <figcaption className="text-[13px] font-semibold text-ink-soft">
         {flight.kind === 'saved' ? 'Where the keeper stopped it' : 'At the goal line'}
       </figcaption>
@@ -77,8 +77,11 @@ function label(f: Flight): string {
   return `Goal from the front: the ball ended ${h}${side}.`
 }
 
-/** Speed, height and distance under the pitch. Missing values say so. */
-export function BallStats({ flight }: { flight: Flight | null }) {
+/**
+ * Speed, height and distance under the pitch. Missing values say so. With
+ * `side` they stack as short rows on a large screen, to sit beside the goal.
+ */
+export function BallStats({ flight, side = false }: { flight: Flight | null; side?: boolean }) {
   const items: [string, string, string?][] = [
     [
       'Ball speed',
@@ -95,9 +98,9 @@ export function BallStats({ flight }: { flight: Flight | null }) {
     ['Distance travelled', flight ? `${Math.round(flight.length * YARD)} m` : 'Not recorded'],
   ]
   return (
-    <dl aria-label="The ball" className="m-0 grid grid-cols-3 gap-2">
+    <dl aria-label="The ball" className={`m-0 grid grid-cols-3 gap-2 ${side ? 'lg:w-[230px] lg:flex-none lg:grid-cols-1 lg:gap-1.5' : ''}`}>
       {items.map(([k, v, hint]) => (
-        <div key={k} title={hint} className="rounded-lg border border-line bg-card px-3 py-1.5">
+        <div key={k} title={hint} className={`rounded-lg border border-line bg-card px-3 py-1.5 ${side ? 'lg:flex lg:items-baseline lg:justify-between lg:gap-3' : ''}`}>
           <dt className="text-[12px] text-muted">{k}</dt>
           <dd className={`m-0 text-[15px] font-semibold ${v.startsWith('Not') ? 'text-faint' : 'text-ink'}`}>{v}</dd>
         </div>

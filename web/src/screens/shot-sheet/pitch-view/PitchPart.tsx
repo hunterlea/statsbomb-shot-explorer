@@ -36,18 +36,21 @@ export function PitchPart({
   const [fitWidth, setFitWidth] = useState(0)
   const aspect = shot.x == null ? 1 : frameAspect(shot.x)
 
-  // With `fit`, the frame is as large as the column allows once the key and
-  // toggles under it have their room, so they sit right under the pitch.
+  // With `fit`, the frame is as large as the visible part of the parent
+  // (a scrolling column) allows once the key and toggles under it have their
+  // room. The part itself is only as tall as its content, so whatever follows
+  // it in the column sits right under the toggles.
   useLayoutEffect(() => {
     if (!fit) return
     const col = colRef.current
+    const box = col?.parentElement
     const controls = controlsRef.current
-    if (!col || !controls) return
+    if (!col || !box || !controls) return
     const measure = () =>
-      setFitWidth(Math.floor(Math.min(col.clientWidth, (col.clientHeight - controls.offsetHeight) * aspect)))
+      setFitWidth(Math.floor(Math.min(col.clientWidth, (box.clientHeight - controls.offsetHeight) * aspect)))
     measure()
     const ro = new ResizeObserver(measure)
-    ro.observe(col)
+    ro.observe(box)
     ro.observe(controls)
     return () => ro.disconnect()
   }, [fit, aspect])
@@ -77,7 +80,7 @@ export function PitchPart({
   )
 
   return (
-    <div ref={colRef} className={fit ? 'flex h-full min-h-0 flex-col items-center' : 'flex flex-col'}>
+    <div ref={colRef} className={fit ? 'flex flex-col items-center' : 'flex flex-col'}>
       {fit ? <div style={{ width: fitWidth }}>{frame}</div> : frame}
       <div ref={controlsRef} className="flex w-full flex-none flex-col gap-2 pt-2" style={fit ? { maxWidth: Math.max(fitWidth, 480) } : undefined}>
         <div className="flex flex-wrap items-center justify-between gap-2">

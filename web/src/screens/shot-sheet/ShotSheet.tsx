@@ -261,9 +261,7 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
               {/* The pitch fills the visible height; the goal mouth and the
                   shot's details follow under it as the column scrolls. */}
               <div className="thin-scroll flex min-h-0 flex-col gap-4 overflow-y-auto pr-1 [&>*]:flex-none">
-                <div className="h-full">
-                  <PitchPart shot={shot} players={players} loading={loading} layers={layers} onToggleLayer={toggleLayer} withFrame={withFrame} onWithFrame={setWithFrame} fit />
-                </div>
+                <PitchPart shot={shot} players={players} loading={loading} layers={layers} onToggleLayer={toggleLayer} withFrame={withFrame} onWithFrame={setWithFrame} fit />
                 <BallPart shot={shot} />
                 <ShotDetails shot={shot} row={row} chips={chips} onFilter={onFilter} isFiltered={isFiltered} />
               </div>
