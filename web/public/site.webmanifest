@@ -1,7 +1,7 @@
 {
   "name": "xG Shot Explorer",
   "short_name": "xG Shots",
-  "description": "Explore over 100,000 football shots from StatsBomb's open data.",
+  "description": "Explore over 100,000 football shots from StatsBomb Open Data, and see whether freeze-frame context improves expected goals (xG) models.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1d6b3c",

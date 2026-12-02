@@ -1,22 +1,10 @@
 /**
- * The model features and the five comparison models.
- *
- * Four groups that do not overlap, and five models built by adding groups:
- *
- *   S  Standard shot features             5   no freeze frame
- *   C  Event context features            22   no freeze frame
- *   F  Core freeze-frame features         7   freeze frame
- *   X  Additional freeze-frame features  20   freeze frame
- *
- *   M1 S   M2 S+F   M3 S+C   M4 S+C+F   M5 S+C+F+X
- *
- * A feature's value for one shot is read from the shot's row by name. Where
- * shots.parquet calls a column something else (StatsBomb's raw names), an
- * alias says so. A few features are pure geometry of the shot location: when
- * the row has no value for them they are worked out here. Anything else that
- * is missing shows as "not in the data yet", and picks itself up once
- * shots.parquet carries a column of that name.
+ * The four feature groups (S, C, F, X) and the five models built from them
+ * (M1 S, M2 S+F, M3 S+C, M4 S+C+F, M5 S+C+F+X). Values are read from the
+ * shot's row by column name; a few geometry features are worked out here.
  */
+
+import { YARD } from './units'
 
 export type GroupId = 'S' | 'C' | 'F' | 'X'
 export type ModelId = 'M1' | 'M2' | 'M3' | 'M4' | 'M5'
@@ -25,6 +13,8 @@ export type FreezeLayer = 'pressure' | 'nearest' | 'lane' | 'shadow' | 'support'
 
 export type Feature = {
   name: string
+  /** Plain-language name shown above the code name. */
+  label: string
   description: string
   /** A different column name on shots.parquet, if it has one. */
   column?: string
@@ -32,6 +22,7 @@ export type Feature = {
   derive?: (x: number, y: number) => number
   /** Format a number to this many decimal places. */
   digits?: number
+  /** 'm' means stored in yards (StatsBomb's unit) and shown in metres. */
   unit?: string
   /** The freeze-frame drawing this feature has, if any. */
   layer?: FreezeLayer
@@ -74,30 +65,30 @@ export const GROUPS: Record<GroupId, Group> = {
     usesFreezeFrame: false,
     features: [
       {
-        name: 'DistToGoal',
+        name: 'DistToGoal', label: 'Distance to goal',
         description: 'Straight-line distance from the shot to the centre of the goal.',
         derive: (x, y) => Math.hypot(120 - x, 40 - y),
         digits: 1,
-        unit: 'yd',
+        unit: 'm',
       },
       {
-        name: 'shot_angle',
+        name: 'shot_angle', label: 'Shot angle',
         description: 'Opening angle between the two posts as seen from the shot.',
         derive: shotAngle,
         digits: 1,
         unit: '°',
       },
       {
-        name: 'shot.body_part.name',
+        name: 'shot.body_part.name', label: 'Body part',
         description: 'Body part used: left foot, right foot, head, other.',
         column: 'body_part',
       },
       {
-        name: 'assist_type',
+        name: 'assist_type', label: 'Assist type',
         description: 'What set the shot up: none, pass, cross, set piece, through ball.',
       },
       {
-        name: 'play_pattern.name',
+        name: 'play_pattern.name', label: 'Play pattern',
         description: 'How the possession started.',
         column: 'play_pattern',
       },
@@ -109,44 +100,44 @@ export const GROUPS: Record<GroupId, Group> = {
     colour: '#6fae84',
     usesFreezeFrame: false,
     features: [
-      { name: 'shot.first_time', description: 'Hit first time, without a touch to control.' },
-      { name: 'shot.technique.name', description: 'Technique, such as volley or lob.', column: 'technique' },
-      { name: 'shot.aerial_won', description: 'The shot came from winning an aerial duel.' },
-      { name: 'shot.one_on_one', description: 'The shooter was one-on-one with the keeper.' },
-      { name: 'shot.open_goal', description: 'The shot was at an open goal.' },
-      { name: 'under_pressure', description: 'StatsBomb tagged the shooter as under pressure.' },
-      { name: 'minute', description: 'Match minute of the shot.' },
+      { name: 'shot.first_time', label: 'First-time shot', description: 'Hit first time, without a touch to control.' },
+      { name: 'shot.technique.name', label: 'Technique', description: 'Technique, such as volley or lob.', column: 'technique' },
+      { name: 'shot.aerial_won', label: 'Won an aerial', description: 'The shot came from winning an aerial duel.' },
+      { name: 'shot.one_on_one', label: 'One-on-one', description: 'The shooter was one-on-one with the keeper.' },
+      { name: 'shot.open_goal', label: 'Open goal', description: 'The shot was at an open goal.' },
+      { name: 'under_pressure', label: 'Under pressure', description: 'StatsBomb tagged the shooter as under pressure.' },
+      { name: 'minute', label: 'Minute', description: 'Match minute of the shot.' },
       {
-        name: 'location.x',
+        name: 'location.x', label: 'Shot x position',
         description: 'Shot x position (0 to 120, goal at 120).',
         derive: (x) => x,
         digits: 1,
       },
       {
-        name: 'location.y',
+        name: 'location.y', label: 'Shot y position',
         description: 'Shot y position (0 to 80, goal centre at 40).',
         derive: (_x, y) => y,
         digits: 1,
       },
-      { name: 'player_position', description: "Shooter's role: defender, midfielder or attacker." },
-      { name: 'is_home', description: 'The shooting team is the home team.' },
-      { name: 'goal_diff', description: "Shooting team's goals minus the opponent's at the time." },
-      { name: 'time_on_pitch', description: 'Minutes the shooter had been on the pitch.' },
-      { name: 'weak_foot', description: "Shot with the shooter's non-dominant foot." },
-      { name: 'shot.follows_dribble', description: 'The shot came straight after a dribble.' },
+      { name: 'player_position', label: 'Player position', description: "Shooter's role: defender, midfielder or attacker." },
+      { name: 'is_home', label: 'Home team', description: 'The shooting team is the home team.' },
+      { name: 'goal_diff', label: 'Goal difference', description: "Shooting team's goals minus the opponent's at the time." },
+      { name: 'time_on_pitch', label: 'Time on the pitch', description: 'Minutes the shooter had been on the pitch.' },
+      { name: 'weak_foot', label: 'Weaker foot', description: "Shot with the shooter's non-dominant foot." },
+      { name: 'shot.follows_dribble', label: 'After a dribble', description: 'The shot came straight after a dribble.' },
       {
-        name: 'AngleToGoal',
+        name: 'AngleToGoal', label: 'Direction to goal',
         description: 'Direction from the shot to the centre of the goal, 90 is straight on.',
         derive: angleToGoal,
         digits: 1,
         unit: '°',
       },
-      { name: 'period', description: 'Match period.' },
-      { name: 'poss_time', description: 'Seconds from the start of the possession to the shot.', digits: 1 },
-      { name: 'kp_length', description: 'Length of the key pass (0 if none).', digits: 1 },
-      { name: 'kp_height', description: 'Height of the key pass: ground, low, high or none.' },
-      { name: 'kp_angle', description: 'Angle of the key pass (0 if none).', digits: 2 },
-      { name: 'is_rebound', description: 'The same team shot in the previous 3 seconds.' },
+      { name: 'period', label: 'Period', description: 'Match period.' },
+      { name: 'poss_time', label: 'Possession time', description: 'Seconds from the start of the possession to the shot.', digits: 1 },
+      { name: 'kp_length', label: 'Key pass length', description: 'Length of the key pass (0 if none).', digits: 1, unit: 'm' },
+      { name: 'kp_height', label: 'Key pass height', description: 'Height of the key pass: ground, low, high or none.' },
+      { name: 'kp_angle', label: 'Key pass angle', description: 'Angle of the key pass (0 if none).', digits: 2 },
+      { name: 'is_rebound', label: 'Rebound', description: 'The same team shot in the previous 3 seconds.' },
     ],
   },
   F: {
@@ -155,34 +146,34 @@ export const GROUPS: Record<GroupId, Group> = {
     colour: 'var(--color-yellow)',
     usesFreezeFrame: true,
     features: [
-      { name: 'DistToKeeper', description: 'How far the keeper is from the centre of the goal.', digits: 1, unit: 'yd' },
+      { name: 'DistToKeeper', label: 'Keeper off their line', description: 'How far the keeper is from the centre of the goal.', digits: 1, unit: 'm' },
       {
-        name: 'gk_in_triangle',
+        name: 'gk_in_triangle', label: 'Keeper in the shooting triangle',
         description: 'The keeper is inside the triangle from the shot to the posts.',
         layer: 'lane',
       },
-      { name: 'DistSGK', description: 'Distance from the shooter to the keeper.', digits: 1, unit: 'yd', layer: 'keeper' },
+      { name: 'DistSGK', label: 'Distance to keeper', description: 'Distance from the shooter to the keeper.', digits: 1, unit: 'm', layer: 'keeper' },
       {
-        name: 'AngleDeviation',
+        name: 'AngleDeviation', label: 'Keeper off the shot line',
         description: 'How far the keeper is off the line from the shot to goal.',
         digits: 1,
         unit: '°',
       },
       {
-        name: 'DefendersInCone',
+        name: 'DefendersInCone', label: 'Defenders in the shooting triangle',
         description: 'Outfield opponents ahead of the shooter inside the shooting triangle.',
         layer: 'lane',
       },
       {
-        name: 'n_within_1m',
-        description: 'Opponents, keeper included, within 1.1 yards of the shooter.',
+        name: 'n_within_1m', label: 'Opponents within 1 m',
+        description: 'Opponents, keeper included, within 1 metre of the shooter.',
         layer: 'pressure',
       },
       {
-        name: 'distance.ToD1.360',
+        name: 'distance.ToD1.360', label: 'Nearest opponent',
         description: 'Distance to the nearest outfield opponent in any direction.',
         digits: 1,
-        unit: 'yd',
+        unit: 'm',
         layer: 'nearest',
       },
     ],
@@ -193,46 +184,47 @@ export const GROUPS: Record<GroupId, Group> = {
     colour: '#e08a00',
     usesFreezeFrame: true,
     features: [
-      { name: 'density', description: 'Sum of 1 / distance for every outfield opponent ahead.', digits: 2 },
-      { name: 'density.incone', description: 'Density, for opponents inside the shooting triangle only.', digits: 2 },
-      { name: 'InCone.GK', description: 'Players in the strip between the shooter and the keeper.' },
+      { name: 'density', label: 'Defensive density', description: 'How crowded the space ahead is. Closer opponents count more.', digits: 2 },
+      { name: 'density.incone', label: 'Density in the shooting triangle', description: 'Density, for opponents inside the shooting triangle only.', digits: 2 },
+      { name: 'InCone.GK', label: 'Players between shot and keeper', description: 'Players in the strip between the shooter and the keeper.' },
       {
-        name: 'distance.ToD1',
-        description: 'Nearest outfield opponent ahead; negative if behind; 30 if none.',
+        name: 'distance.ToD1', label: 'Nearest defender ahead',
+        description: 'Nearest outfield opponent ahead; negative if behind; about 27 m if none.',
         digits: 1,
+        unit: 'm',
       },
       {
-        name: 'distance.ToD2.360',
+        name: 'distance.ToD2.360', label: 'Second nearest opponent',
         description: 'Second nearest outfield opponent in any direction.',
         digits: 1,
-        unit: 'yd',
+        unit: 'm',
         layer: 'nearest',
       },
-      { name: 'AttackersBehindBall', description: "Shooter's teammates closer to goal than the shooter." },
-      { name: 'DefendersBehindBall', description: 'Outfield opponents closer to goal than the shooter.' },
-      { name: 'DefArea', description: 'Area of the box around the defenders (1000 if none).', digits: 1 },
-      { name: 'd1_magnitude', description: 'How far the nearest defender is, ahead or behind.', digits: 1 },
-      { name: 'd1_goalside', description: 'The nearest defender is ahead of the shooter.' },
-      { name: 'AngleToKeeper', description: "Keeper's direction from the centre of the goal.", digits: 1, unit: '°' },
-      { name: 'location.x.GK', description: "Keeper's x position.", column: 'location_x_GK', digits: 1 },
-      { name: 'location.y.GK', description: "Keeper's y position.", column: 'location_y_GK', digits: 1 },
-      { name: 'distance.ToD2', description: 'As distance.ToD1, for the second nearest opponent.', digits: 1 },
-      { name: 'n_within_2m', description: 'Opponents within 2.2 yards.', layer: 'pressure' },
-      { name: 'n_within_3m', description: 'Opponents within 3.3 yards.', layer: 'pressure' },
+      { name: 'AttackersBehindBall', label: 'Teammates ahead of the ball', description: "Shooter's teammates closer to goal than the shooter." },
+      { name: 'DefendersBehindBall', label: 'Defenders ahead of the ball', description: 'Outfield opponents closer to goal than the shooter.' },
+      { name: 'DefArea', label: 'Defenders’ area', description: 'Area of the box around the defenders (1000 if none).', digits: 1 },
+      { name: 'd1_magnitude', label: 'Gap to nearest defender', description: 'How far the nearest defender is, ahead or behind.', digits: 1 },
+      { name: 'd1_goalside', label: 'Nearest defender goal-side', description: 'The nearest defender is ahead of the shooter.' },
+      { name: 'AngleToKeeper', label: 'Keeper’s angle', description: "Keeper's direction from the centre of the goal.", digits: 1, unit: '°' },
+      { name: 'location.x.GK', label: 'Keeper x position', description: "Keeper's x position.", column: 'location_x_GK', digits: 1 },
+      { name: 'location.y.GK', label: 'Keeper y position', description: "Keeper's y position.", column: 'location_y_GK', digits: 1 },
+      { name: 'distance.ToD2', label: 'Second nearest defender ahead', description: 'As the nearest defender ahead, for the second nearest.', digits: 1, unit: 'm' },
+      { name: 'n_within_2m', label: 'Opponents within 2 m', description: 'Opponents within 2 metres.', layer: 'pressure' },
+      { name: 'n_within_3m', label: 'Opponents within 3 m', description: 'Opponents within 3 metres.', layer: 'pressure' },
       {
-        name: 'pressure_gauss',
-        description: 'Each opponent adds exp(-d² / 4.5), so close ones count most.',
+        name: 'pressure_gauss', label: 'Pressure score',
+        description: 'Pressure from nearby opponents. Closer ones count most.',
         digits: 2,
         layer: 'pressure',
       },
       {
-        name: 'goal_blocked',
+        name: 'goal_blocked', label: 'Goal blocked',
         description: 'Share of the goal covered by the shadows of opponents ahead.',
         digits: 2,
         layer: 'shadow',
       },
-      { name: 'teammates_in_box', description: "Shooter's teammates in the penalty box.", layer: 'support' },
-      { name: 'teammates_within_3m', description: 'Teammates within 3.3 yards of the shooter.', layer: 'support' },
+      { name: 'teammates_in_box', label: 'Teammates in the box', description: "Shooter's teammates in the penalty box.", layer: 'support' },
+      { name: 'teammates_within_3m', label: 'Teammates within 3 m', description: 'Teammates within 3 metres of the shooter.', layer: 'support' },
     ],
   },
 }
@@ -276,14 +268,7 @@ export type ModelXg = {
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
-/**
- * One model's xG for one shot, from its predictions row.
- *
- * XGBoost is the headline. On a training shot its value is in-sample, so for
- * M5 the out-of-fold value is used instead, and the other models are marked
- * in-sample. Null everywhere when the shot has no predictions (not in the
- * modelling set, or the predictions have not been loaded).
- */
+/** One model's XGBoost xG for a shot. M5 uses the out-of-fold value on a training shot when there is one. */
 export function modelXg(model: ModelId, pred: Prediction | null): ModelXg {
   const n = model.slice(1)
   const xgb = num(pred?.[`xg_m${n}_xgb`])
@@ -319,7 +304,8 @@ export function featureValue(feature: Feature, row: Record<string, unknown>): st
   if (typeof raw === 'boolean') return raw ? 'Yes' : 'No'
   if (typeof raw === 'number') {
     if (!Number.isFinite(raw)) return MISSING
-    const text = feature.digits != null ? raw.toFixed(feature.digits) : String(Math.round(raw * 100) / 100)
+    const n = feature.unit === 'm' ? raw * YARD : raw
+    const text = feature.digits != null ? n.toFixed(feature.digits) : String(Math.round(n * 100) / 100)
     if (!feature.unit) return text
     return feature.unit === '°' ? `${text}°` : `${text} ${feature.unit}`
   }

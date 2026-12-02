@@ -1,14 +1,10 @@
 import { BAR, POST_L, POST_R, type Flight } from './ballFlight'
+import { YARD } from '../units'
 import { BallGlyph } from './Ball'
 
 /**
- * The goal from the front, as the shooter saw it, with the ball across from
- * StatsBomb's end y and up from its end z. For most shots that is where the
- * ball crossed the goal line; for a save it is where the keeper stopped it,
- * which can be a few yards out.
- *
- * Only drawn for shots with a recorded height. A ball wider or higher than
- * the drawing is pinned to its edge with an arrow pointing the way it went.
+ * The goal from the front, with the ball at its end y and z (for a save, where
+ * the keeper stopped it). Out-of-range balls are pinned to the edge with an arrow.
  */
 
 // Ten yards either side of the centre. The height grows with the shot,
@@ -96,7 +92,7 @@ export function BallStats({ flight }: { flight: Flight | null }) {
         ? 'StatsBomb records height only for shots that reach the goal or the keeper'
         : 'Where the ball crossed the goal line, or where the keeper stopped it',
     ],
-    ['Distance travelled', flight ? `${Math.round(flight.length * 0.9144)} m` : 'Not recorded'],
+    ['Distance travelled', flight ? `${Math.round(flight.length * YARD)} m` : 'Not recorded'],
   ]
   return (
     <dl aria-label="The ball" className="m-0 grid grid-cols-3 gap-2">

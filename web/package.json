@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "description": "Explore StatsBomb shot data in the browser",
   "scripts": {
     "dev": "vite",

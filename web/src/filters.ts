@@ -12,9 +12,9 @@
  *      "AS Roma" and "O'Neill" both survive.
  */
 
-import { hasPredictions } from './db/duck'
 import { GROUPS, GROUP_ORDER, type Feature, type GroupId } from './features'
 import { prettyName, sqlText } from './queries'
+import { YARD } from './units'
 
 /** Which operators each kind of field allows. */
 export type Operator =
@@ -130,31 +130,31 @@ export const FIELDS = {
   },
   distanceToGoal: {
     label: 'Distance to goal',
-    hint: 'Yards from the shot to the centre of the goal',
+    hint: 'Metres from the shot to the centre of the goal',
     group: 'Shot',
-    unit: 'yd',
+    unit: 'm',
     // Worked out from the shot location, so it exists for every shot and
     // does not depend on the freeze-frame measures in build.R.
-    column: 'sqrt(pow(120 - s.x, 2) + pow(40 - s.y, 2))',
+    column: `(sqrt(pow(120 - s.x, 2) + pow(40 - s.y, 2)) * ${YARD})`,
     kind: 'number',
     operators: ['=', '!=', '<', '<=', '>', '>=', 'between', 'notBetween'],
   },
   x: {
     label: 'Distance from own goal',
-    hint: 'Yards along the pitch from the shooting team\'s own goal line',
-    unit: 'yd',
+    hint: 'Metres along the pitch from the shooting team\'s own goal line',
+    unit: 'm',
     // StatsBomb measures x from the shooting team's own goal line (0) towards
     // the goal they attack (120), so x itself is the distance from their own
     // goal. 120 - x would be the distance from the goal being attacked.
-    column: 's.x',
+    column: `(s.x * ${YARD})`,
     kind: 'number',
     operators: ['=', '!=', '<', '<=', '>', '>=', 'between', 'notBetween'],
   },
   y: {
     label: 'Across the pitch',
-    hint: 'Yards from the left touchline, as the shooting team attacks',
-    unit: 'yd',
-    column: 's.y',
+    hint: 'Metres from the left touchline, as the shooting team attacks',
+    unit: 'm',
+    column: `(s.y * ${YARD})`,
     kind: 'number',
     operators: ['=', '!=', '<', '<=', '>', '>=', 'between', 'notBetween'],
   },
@@ -276,11 +276,11 @@ for (const gid of GROUP_ORDER) {
     if (SAME_AS[f.name]) continue
     const kind: FieldKind = TEXT_FEATURES.has(f.name) ? 'text' : FLAG_FEATURES.has(f.name) ? 'boolean' : 'number'
     FEATURE_SPECS[`feat:${f.name}`] = {
-      label: f.name,
+      label: f.label,
       hint: f.description,
       group: gid,
-      unit: f.unit === '°' ? '°' : f.unit,
-      column: `s."${(f.column ?? f.name).replace(/"/g, '')}"`,
+      unit: f.unit,
+      column: f.unit === 'm' ? `(s."${(f.column ?? f.name).replace(/"/g, '')}" * ${YARD})` : `s."${(f.column ?? f.name).replace(/"/g, '')}"`,
       kind,
       operators:
         kind === 'text'
@@ -411,9 +411,8 @@ export function filterToSql(filter: Filter): string | null {
   const value = filter.value.trim()
 
   if (filter.field === 'dataSplit') {
-    // Only shots with a prediction have a split, so this asks predictions.
-    // Without that file the filter is ignored rather than breaking the query.
-    if (!hasPredictions || (value !== 'train' && value !== 'test')) return null
+    // Only shots with a prediction have a split; see usableFilters.
+    if (value !== 'train' && value !== 'test') return null
     return `CAST(s.shot_id AS VARCHAR) IN (SELECT CAST(shot_id AS VARCHAR) FROM predictions WHERE "set" = ${sqlText(value)})`
   }
 
@@ -478,6 +477,11 @@ export function filterToSql(filter: Filter): string | null {
  * widening the result, and if every one is incomplete the result is null so
  * nothing is filtered at all.
  */
+/** Drop filters the loaded data cannot answer, such as a split without predictions.parquet. */
+export function usableFilters(filters: Filter[], data: { predictions: boolean }): Filter[] {
+  return data.predictions ? filters : filters.filter((f) => f.field !== 'dataSplit')
+}
+
 export function filtersToSql(filters: Filter[]): string | null {
   const parts: string[] = []
 
@@ -556,7 +560,7 @@ export function filtersFromUrl(search: string): Filter[] {
   const conjunction = (p.get('conj') ?? '').split(',').filter(Boolean)
   const filters: Filter[] = []
 
-  for (const raw of p.getAll('f')) {
+  for (const [i, raw] of p.getAll('f').entries()) {
     // Split on the first two colons so a value may itself contain colons.
     const parts = raw.split(':')
     // A model feature's key has a colon of its own: feat:DistSGK.
@@ -572,13 +576,11 @@ export function filtersFromUrl(search: string): Filter[] {
     if (!(spec.operators as readonly string[]).includes(operator)) continue
 
     let value = rest.join(':')
-    // Lists used to be comma separated. Names can hold commas, so they are now
-    // joined with a bar; an older link on a closed-list field still loads.
+    // Lists are joined with a bar; a comma list on a closed-list field still loads.
     if (operator === 'anyOf' && !value.includes(LIST_SEP) && field !== 'team' && field !== 'player') {
       value = value.split(',').map((v) => v.trim()).filter(Boolean).join(LIST_SEP)
     }
-    // Only a range has two values. Splitting every value on commas used to
-    // cut an 'any of' list down to its first two entries.
+    // Only a range has two values.
     let a = value
     let b: string | undefined
     if (operator === 'between' || operator === 'notBetween') {
@@ -593,19 +595,14 @@ export function filtersFromUrl(search: string): Filter[] {
       operator: operator as Operator,
       value: a,
       value2: b,
-      conjunction: (conjunction[filters.length] as 'AND' | 'OR') ?? 'AND',
+      conjunction: conjunction[i] === 'OR' ? 'OR' : 'AND',
     })
   }
 
   return filters
 }
-/* --- One filter per field ------------------------------------------------- */
 
-/*
- * The search bar keeps at most one filter per field, which is how the editor
- * reads: pick a field, set its value, done. The general model above still
- * allows more, so an older link with two conditions on one field still loads.
- */
+/* --- One filter per field (the panel keeps at most one) -------------------- */
 
 /** The filter already set on a field, if any. */
 export function filterOnField(filters: Filter[], field: FieldKey): Filter | undefined {
@@ -634,7 +631,7 @@ export function setFieldFilter(
   )
 }
 
-/** The value half of a chip, in words: "0 to 18 yd", "Head, Left Foot". */
+/** The value half of a chip, in words: "0 to 16 m", "Head, Left Foot". */
 export function chipValue(filter: Filter): string {
   const spec: FieldSpec = fieldSpec(filter.field)
   const unit = spec.unit ? ` ${spec.unit}` : ''
@@ -834,6 +831,7 @@ export function featureFilter(f: Feature, row: Record<string, unknown>): { field
   }
   if (raw == null || raw === '') return null
   if (typeof raw === 'number' && !Number.isFinite(raw)) return null
+  if (typeof raw === 'number' && fieldSpec(field).unit === 'm') raw *= YARD
   return { field, value: String(raw) }
 }
 
@@ -843,8 +841,8 @@ export function featureFilter(f: Feature, row: Record<string, unknown>): { field
 const KNOWN_LIMITS: Partial<Record<FieldKey, { min: number; max: number; step: number }>> = {
   xG: { min: 0, max: 1, step: 0.01 },
   'feat:goal_blocked': { min: 0, max: 1, step: 0.01 },
-  x: { min: 0, max: 120, step: 1 },
-  y: { min: 0, max: 80, step: 1 },
+  x: { min: 0, max: 110, step: 1 },
+  y: { min: 0, max: 74, step: 1 },
 }
 
 /**
@@ -865,7 +863,7 @@ export function numberLimits(
   if (lo == null || hi == null) return { step: whole ? 1 : 0.1 }
   if (whole) return { min: lo, max: hi, step: 1 }
   const span = hi - lo
-  const step = span <= 1 ? 0.01 : span <= 10 ? 0.1 : spec.unit === 'yd' ? 0.5 : 1
+  const step = span <= 1 ? 0.01 : span <= 10 ? 0.1 : spec.unit === 'm' ? 0.5 : 1
   const down = (v: number) => Math.floor(v / step) * step
   const up = (v: number) => Math.ceil(v / step) * step
   const tidy = (v: number) => Number(v.toFixed(2))

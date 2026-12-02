@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { shotSummaries, type PlotShot, type ShotSummary } from '../queries'
 import { CrossIcon, Icon } from './icons'
+import { formatXg } from '../units'
 
 type Props = {
   shots: PlotShot[]
@@ -8,16 +9,13 @@ type Props = {
   at: { left: number; top: number }
   /** Phones get a sheet from the bottom instead of a popover. */
   phone: boolean
-  onPick: (index: number) => void
+  onPick: (shotId: string) => void
   onClose: () => void
   /** The shot under the pointer or in focus, to point out on the pitch. */
   onHover?: (shotId: string | null) => void
 }
 
-/**
- * Every shot in the square that was clicked, nearest first. Picking one
- * analyses it; the sheet can then step through the rest.
- */
+/** Every shot in the clicked square, nearest first. */
 export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) {
   // Stop pointing at a shot once the list goes.
   useEffect(() => () => onHover?.(null), [onHover])
@@ -69,7 +67,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
           </h2>
           <span className="text-[13px] text-muted">
             {goals} {goals === 1 ? 'goal' : 'goals'}
-            {meanXg != null && ` · mean xG ${meanXg.toFixed(2)}`}
+            {meanXg != null && ` · average StatsBomb xG ${formatXg(meanXg)}`}
           </span>
         </div>
         <button
@@ -93,7 +91,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
             <button
               ref={i === 0 ? firstRef : undefined}
               type="button"
-              onClick={() => onPick(i)}
+              onClick={() => onPick(r.shot_id)}
               onMouseEnter={() => onHover?.(r.shot_id)}
               onFocus={() => onHover?.(r.shot_id)}
               className="chalk-btn flex min-h-[52px] w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ink"
@@ -111,7 +109,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
                 </span>
               </span>
               <span className="num flex-none text-[15px] font-bold">
-                {r.statsbomb_xg != null ? r.statsbomb_xg.toFixed(2) : '—'}
+                {formatXg(r.statsbomb_xg)}
               </span>
               <Icon size={20} className="flex-none text-muted">
                 <path d="M9 6l6 6-6 6" />
@@ -123,7 +121,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
       <div className="border-t border-line px-3.5 pt-2 pb-3.5">
         <button
           type="button"
-          onClick={() => onPick(0)}
+          onClick={() => onPick(rows?.[0]?.shot_id ?? shots[0]!.shot_id)}
           className="btn-primary btn-green w-full"
         >
           Step through all {shots.length.toLocaleString()}

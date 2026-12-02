@@ -6,7 +6,7 @@ import {
   featureField,
   fieldSpec,
   filterOnField,
-  isFeatureKey,
+  filterToSql,
   numberLimits,
   pickerGroups,
   pillCount,
@@ -24,16 +24,7 @@ import { prettyName, searchSuggestions, type Suggestion } from '../queries'
 import { hasPredictions } from '../db/duck'
 import { CheckIcon, CrossIcon, Icon, PlusIcon, SearchIcon } from './icons'
 
-/**
- * The filters.
- *
- * On a desktop they sit in a panel to the left of the pitch, as tall as the
- * pitch. On a phone the same panel slides in from the left. "Add filter"
- * opens a second sheet with every other field and all 54 model features;
- * each one added gets a row in the panel to set it.
- *
- * Every change applies at once.
- */
+/** The filter panel (docked or a drawer) and the Add filter sheet. Every change applies at once. */
 
 /** Fields with their own section in the panel, so the sheet leaves them out. */
 export const OWN_SECTION: FieldKey[] = ['gender', 'competition', 'season', 'team', 'player', 'inModelSet', 'dataSplit']
@@ -72,9 +63,9 @@ export function FilterPanel({ filters, onChange, options, ranges, onAddFilter, s
   const ownRef = useRef<HTMLInputElement>(null)
   const toggle = (f: FieldKey) => setOpen((cur) => (cur === f ? null : f))
   const others = filters.filter((f) => !OWN_SECTION.includes(f.field))
+  // A half-filled row filters nothing yet, so it is not counted.
+  const applied = others.filter((f) => filterToSql(f) != null).length
 
-  // No headings: each control says what it is. The lists carry their name
-  // inside the button, and "More filters" stays pinned at the bottom.
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* The scrollbar's room is kept even when nothing scrolls, so opening a
@@ -132,7 +123,7 @@ export function FilterPanel({ filters, onChange, options, ranges, onAddFilter, s
         >
           <PlusIcon />
           Add filters
-          {others.length > 0 && <span className="badge ml-1">{others.length}</span>}
+          {applied > 0 && <span className="badge ml-1">{applied}</span>}
         </button>
       </div>
     </div>
@@ -169,10 +160,7 @@ export function DockedFilters(props: PanelProps & { className?: string; style?: 
   )
 }
 
-/**
- * The panel as a sheet from the left, for phones, over a dimmed page.
- * "Show N shots" only closes it.
- */
+/** The panel as a drawer from the left, for phones. */
 export function FilterDrawer({
   open,
   onClose,
@@ -303,10 +291,7 @@ function CloseButton({ label, onClick }: { label: string; onClick: () => void })
   )
 }
 
-/**
- * Every field that is not in the panel already, and all 54 model features
- * by group. Each one switches a row in the panel on or off.
- */
+/** Every field not in the panel, and the model features by group, each switching a panel row. */
 export function AddFilterSheet({
   open,
   onClose,
@@ -329,7 +314,7 @@ export function AddFilterSheet({
     return () => window.clearTimeout(t)
   }, [open])
 
-  type Item = { field: FieldKey; label: string; hint: string; mono: boolean }
+  type Item = { field: FieldKey; label: string; code?: string; hint: string }
   const groups = useMemo(() => {
     const has = (field: FieldKey) => {
       const col = featureColumn(field)
@@ -338,8 +323,8 @@ export function AddFilterSheet({
     return pickerGroups(OWN_SECTION).map(({ group, fields }) => {
       const items: Item[] =
         group in GROUPS
-          ? GROUPS[group as GroupId].features.map((f) => ({ field: featureField(f), label: f.name, hint: f.description, mono: true }))
-          : fields.map((field) => ({ field, label: fieldSpec(field).label, hint: fieldSpec(field).hint, mono: false }))
+          ? GROUPS[group as GroupId].features.map((f) => ({ field: featureField(f), label: f.label, code: f.name, hint: f.description }))
+          : fields.map((field) => ({ field, label: fieldSpec(field).label, hint: fieldSpec(field).hint }))
       return { group, items: items.filter((i) => has(i.field)) }
     })
   }, [columns])
@@ -400,7 +385,8 @@ export function AddFilterSheet({
                         }`}
                       >
                         <span className="flex min-w-0 flex-1 flex-col">
-                          <span className={`truncate font-semibold ${i.mono ? 'font-mono text-[13px]' : 'text-[14px]'}`}>{i.label}</span>
+                          <span className="truncate text-[14px] font-semibold">{i.label}</span>
+                          {i.code && <span className={`truncate font-mono text-[12px] ${on ? 'text-muted' : 'text-chalk/70'}`}>{i.code}</span>}
                           <span className={`text-[12px] leading-snug ${on ? 'text-muted' : 'text-chalk/80'}`}>{i.hint}</span>
                         </span>
                         <span
@@ -613,10 +599,7 @@ function ListPicker({
   )
 }
 
-/**
- * Tick values on or off, applied at once. A search narrows the list, and
- * the three actions work on what the search shows.
- */
+/** A checklist of values; the actions work on what the search shows. */
 function Checklist({
   field,
   filters,
@@ -634,9 +617,7 @@ function Checklist({
   const f = filterOnField(filters, field)
   const picked = f ? splitList(f.value) : []
   const all = useMemo(() => [...picked.filter((v) => !options.includes(v)), ...options], [options, f?.value])
-  // Ticking every value is the same as no filter, which would show as
-  // nothing ticked. The last ticks made here are kept to show, for as long
-  // as the filter is still the one they made.
+  // Ticking everything is no filter, so the last ticks are kept to show while the filter is theirs.
   const [local, setLocal] = useState<string[] | null>(null)
   const made = local ? filterOnField(setTicked(filters, field, local, all, true), field) : undefined
   const current = f && f.value.trim() ? `${f.operator}:${f.value}` : ''
@@ -725,10 +706,7 @@ function Checklist({
   )
 }
 
-/**
- * One added filter in the panel, on one line: its name, its control and a
- * remove button. A list opens its checklist underneath.
- */
+/** One added filter in the panel: name, control and remove button. */
 function FilterRow({
   filter,
   filters,
@@ -747,7 +725,6 @@ function FilterRow({
   onToggle: () => void
 }) {
   const spec = fieldSpec(filter.field)
-  const mono = isFeatureKey(filter.field)
   const remove = (
     <button
       type="button"
@@ -764,7 +741,6 @@ function FilterRow({
         <ListPicker
           field={filter.field}
           label={spec.label}
-          mono={mono}
           filters={filters}
           onChange={onChange}
           options={options}
@@ -777,7 +753,7 @@ function FilterRow({
     )
   }
   const name = (
-    <span title={`${spec.label}: ${spec.hint}`} className={`min-w-0 flex-1 truncate ${mono ? 'font-mono text-[13px]' : 'text-[14px]'}`}>
+    <span title={`${spec.label}: ${spec.hint}`} className="min-w-0 flex-1 truncate text-[14px]">
       {spec.label}
     </span>
   )
@@ -823,11 +799,7 @@ function FilterRow({
 /** The comparisons a number filter can make, as symbols, the way Grafana shows them. */
 type Op = '=' | '!=' | '<' | '<=' | '>' | '>=' | 'between' | 'notBetween'
 
-/**
- * Worded as Grafana's "Filter data by values" conditions (Is greater, Is
- * lower or equal, Is between and so on), with the minute saying before and
- * after instead.
- */
+/** Grafana's condition names; the minute says before and after instead. */
 function opMenu(words?: readonly [string, string]): { op: Op; symbol: string; label: string }[] {
   const time = !!words
   return [
@@ -842,11 +814,7 @@ function opMenu(words?: readonly [string, string]): { op: Op; symbol: string; la
   ]
 }
 
-/**
- * A number on one line: a symbol button that opens a small menu of
- * comparisons, then one box, or two for a range. Applied as it is typed; a
- * half-filled range filters nothing yet.
- */
+/** A number filter: a comparison menu, then one box, or two for a range. */
 function RangeRow({
   filter,
   filters,
@@ -1002,10 +970,6 @@ function RangeRow({
   )
 }
 
-/**
- * Quick switches for the modelling set: all shots, only the modelled ones, or
- * only the ones outside it. Among the modelled, training or test.
- */
 function ShotSetControl({ filters, onChange }: { filters: Filter[]; onChange: (next: Filter[]) => void }) {
   const modelled = filterOnField(filters, 'inModelSet')?.value
   const split = filterOnField(filters, 'dataSplit')?.value
@@ -1059,11 +1023,7 @@ function ShotSetControl({ filters, onChange }: { filters: Filter[]; onChange: (n
   )
 }
 
-/**
- * The search box. It filters nothing by itself: it finds teams, players and
- * competitions, and picking one adds an exact-match pill, so "Liverpool"
- * never brings in "Liverpool WFC".
- */
+/** Finds teams, players and competitions; picking one adds an exact-match pill. */
 function SearchBox({
   inputRef,
   onPick,

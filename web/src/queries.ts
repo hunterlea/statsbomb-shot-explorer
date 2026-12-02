@@ -106,7 +106,7 @@ export async function shotsWhere(where: string, limit = 20000): Promise<PlotShot
   )
   return rows.filter(
     (r): r is PlotShot =>
-      typeof r.shot_id === 'string' && typeof r.x === 'number' && typeof r.y === 'number',
+      typeof r.shot_id === 'string' && typeof r.x === 'number' && typeof r.y === 'number' && typeof r.goal === 'number',
   )
 }
 

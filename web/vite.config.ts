@@ -3,12 +3,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 /**
- * Fills in the site's own address and writes robots.txt and sitemap.xml.
- *
- * Set SITE_URL (for example https://shots.example.com) in the environment or
- * in web/.env.production.local when building for the live site. Share
- * previews need full addresses, so the canonical link, og:url and the
- * sitemap are only written when SITE_URL is set.
+ * Fills in SITE_URL and writes robots.txt and sitemap.xml. The canonical link,
+ * og:url and the sitemap are only written when SITE_URL is set.
  */
 function siteUrl(url: string): Plugin {
   const base = url.replace(/\/+$/, '')
