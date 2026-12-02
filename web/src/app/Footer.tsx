@@ -4,9 +4,9 @@ import { CODE, type FooterLink, RESEARCH } from './footerLinks'
 export function Footer() {
   return (
     <footer className="mt-auto border-t-4 border-yellow bg-chalk text-ink">
-      <section aria-labelledby="about-title" className="mx-auto max-w-[1600px] px-4 pt-7 md:px-10 md:pt-10">
-        <h2 id="about-title" className="m-0 mb-1.5 text-[13px] font-semibold text-muted">
-          About
+      <section id="how-to-use" aria-labelledby="how-to-use-title" className="scroll-mt-16 mx-auto max-w-[1600px] px-4 pt-7 md:px-10 md:pt-10">
+        <h2 id="how-to-use-title" className="m-0 mb-1.5 text-[13px] font-semibold text-muted">
+          How to Use
         </h2>
         <div className="flex max-w-[760px] flex-col gap-2 text-[14px] leading-[1.55] text-ink-soft">
           <p className="m-0">

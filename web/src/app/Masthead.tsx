@@ -7,6 +7,11 @@ export function Masthead() {
       <div className="mx-auto flex max-w-[1600px] items-center gap-2.5 px-[clamp(16px,3vw,40px)] py-2.5">
         <Logo size={30} />
         <span className="font-display text-[24px] font-bold tracking-[0.01em]">xG Shot Explorer</span>
+        <nav aria-label="Site" className="ml-auto">
+          <a href="#how-to-use" className="text-[15px] font-semibold text-ink underline-offset-[3px] hover:underline">
+            How to Use
+          </a>
+        </nav>
       </div>
     </header>
   )
