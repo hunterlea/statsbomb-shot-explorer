@@ -1,4 +1,4 @@
-import { DocIcon, GitHubIcon, NewsIcon, PosterIcon } from '@/components/icons/linkIcons'
+import { GitHubIcon, PdfIcon } from '@/components/icons/linkIcons'
 
 export type FooterLink = {
   icon: React.ReactNode
@@ -6,15 +6,18 @@ export type FooterLink = {
   sub: string
   href?: string
   external?: boolean
+  /** Saves the file instead of opening it. */
+  download?: boolean
 }
 
 export const RESEARCH: FooterLink[] = [
-  { 
-    icon: <DocIcon />, 
-    text: 'Download full thesis', 
+  {
+    icon: <PdfIcon />,
+    text: 'Download full thesis',
     sub: "'Spatially enhanced xG: Does freeze-frame context improve shot outcome prediction in football?' by Alan Hunter and Rejoice Mhuru",
-    external: true,
-    href: ''
+    // Served from web/public/thesis.pdf. Without that file the row shows as plain text.
+    href: import.meta.env.HAS_THESIS ? '/thesis.pdf' : undefined,
+    download: true,
   },
   // { 
   //   icon: <PosterIcon />, 
