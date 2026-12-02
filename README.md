@@ -52,9 +52,29 @@ cd web
 SITE_URL=https://your-site.example npm run build
 ```
 
-The finished site, data included, is in `web/dist/`. Upload that folder to any
-static host. `SITE_URL` is the live address, used for share previews and the
-sitemap. See `web/.env.example`.
+The finished site, data included, is in `web/dist/`. `SITE_URL` is the live
+address, used for share previews and the sitemap. See `web/.env.example`.
+
+DuckDB's engine file is too big for some hosts (about 36 MB), so the build
+leaves it out and the live site loads it from [jsDelivr](https://www.jsdelivr.com/)
+at the same version as the installed package. Everything else, data included,
+is served from the site itself.
+
+## Put it online
+
+The site is hosted on [Cloudflare Pages](https://pages.cloudflare.com/) (free).
+The data is not in the repo, so build on your own computer and upload the
+`dist` folder:
+
+```bash
+cd web
+npm run build
+npx wrangler pages deploy dist --project-name xg-shot-explorer
+```
+
+The first time, Wrangler asks you to sign in to Cloudflare and creates the
+project. The site is then at `https://xg-shot-explorer.pages.dev`, or at a
+similar address if that name is taken.
 
 ## What's in the repo
 

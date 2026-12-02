@@ -56,18 +56,26 @@ function view(name: string, path: string): string {
 /**
  * Where DuckDB's WebAssembly files live.
  *
- * Served from our own origin rather than a CDN. A CDN worker cannot be loaded
+ * The worker is served from our own origin: a CDN worker cannot be loaded
  * cross-origin — the browser refuses with "Script at ... cannot be accessed from
- * origin" — and serving locally also means the tool works with no internet
- * after npm install. scripts/copy-wasm.mjs puts them in public/duckdb-wasm/.
+ * origin". scripts/copy-wasm.mjs puts the files in public/duckdb-wasm/.
+ *
+ * The engine file itself is about 36 MB, over Cloudflare Pages' 25 MiB limit
+ * per file, so the live site loads it from jsDelivr at the exact installed
+ * version, and the build leaves it out (vite.config.ts). Local development
+ * still uses the copy in public/, so it works with no internet.
  *
  * This is built by hand because this version of the package has no
  * getLocalBundles() helper. selectBundle() would pick a CDN copy instead.
  */
 const WASM = '/duckdb-wasm'
 
+const ENGINE = import.meta.env.PROD
+  ? `https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@${import.meta.env.DUCKDB_VERSION}/dist/duckdb-eh.wasm`
+  : `${WASM}/duckdb-eh.wasm`
+
 const bundle: duckdb.DuckDBBundle = {
-  mainModule: `${WASM}/duckdb-eh.wasm`,
+  mainModule: ENGINE,
   mainWorker: `${WASM}/duckdb-browser-eh.worker.js`,
   pthreadWorker: `${WASM}/duckdb-browser-eh.worker.js`,
 }
