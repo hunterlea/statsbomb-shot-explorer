@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
@@ -35,6 +36,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [react(), tailwindcss(), siteUrl(env.SITE_URL ?? '')],
+    // `@/x` is `src/x`. Keep in step with "paths" in tsconfig.app.json.
+    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: {
       // DuckDB-WASM fetches the Parquet files with HTTP range requests. Vite's
       // dev server does not advertise Accept-Ranges by default, which makes
