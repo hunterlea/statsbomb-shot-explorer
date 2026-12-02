@@ -118,7 +118,9 @@ function LinkRow({ link }: { link: FooterLink }) {
       <span className="mt-0.5 text-grass">{link.icon}</span>
       <span className="min-w-0">
         <span className="inline-flex flex-wrap items-center gap-1.5">
-          {link.href && link.external ? <WithExternalIcon text={link.text} /> : link.text}
+          <span className={link.href ? 'underline-offset-[3px] group-hover:underline' : undefined}>
+            {link.href && link.external ? <WithExternalIcon text={link.text} /> : link.text}
+          </span>
           {!link.href && (
             <span className="rounded-full bg-yellow-soft px-2 py-px text-[12px] font-bold text-yellow-ink">
               Coming soon
@@ -134,7 +136,7 @@ function LinkRow({ link }: { link: FooterLink }) {
   return (
     <a
       href={link.href}
-      className={`${cls} hover:underline hover:underline-offset-[3px]`}
+      className={`${cls} group`}
       {...(link.external && link.href !== '#'
         ? { target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${link.text}, ${link.sub} (opens in a new tab)` }
         : {})}
