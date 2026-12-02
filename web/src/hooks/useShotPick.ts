@@ -60,6 +60,13 @@ export function useShotPick(where: string) {
     pick(shots[0]!)
   }
 
+  /** Close the shot for good: no sheet, no tab. */
+  const clear = () => {
+    pickToken.current++
+    setPicked(null)
+    setNearby(null)
+  }
+
   /** The next or previous nearby shot, wrapping round. */
   const stepNearby = (delta: 1 | -1) => {
     if (!nearby) return
@@ -69,5 +76,5 @@ export function useShotPick(where: string) {
     pick(nearby.shots[index]!)
   }
 
-  return { picked, minimised, setMinimised, area, setArea, nearby, pickOnMap, pickInArea, exploreAll, stepNearby }
+  return { picked, minimised, setMinimised, area, setArea, nearby, pickOnMap, pickInArea, exploreAll, stepNearby, clear }
 }

@@ -286,7 +286,8 @@ export function ShotSheet({ shot, row, minimised, onMinimise, onRestore, onFilte
         </aside>
       </div>
 
-      {minimised && (
+      {/* On a phone the minimised shot lives in the header instead. */}
+      {minimised && !phone && (
         <button
           type="button"
           onClick={onRestore}

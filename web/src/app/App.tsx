@@ -3,6 +3,7 @@ import { hasPredictions } from '@/data/duck'
 import { Loading } from './Loading'
 import { LoadError } from '@/screens/error/ErrorScreen'
 import { Masthead } from './Masthead'
+import { ShotChip } from './ShotChip'
 import { ShotMap } from '@/screens/shot-map/ShotMap'
 import { PitchKey } from '@/screens/shot-map/PitchKey'
 import { AddFilterSheet } from '@/screens/filters/AddFilterSheet'
@@ -47,7 +48,7 @@ function App() {
   const where = filtersToSql(usable) ?? 'TRUE'
 
   const { status, message, stage, options, ranges, columns, shots, summary, overall } = useShotData(where, usable)
-  const { picked, minimised, setMinimised, area, setArea, nearby, pickOnMap, pickInArea, exploreAll, stepNearby } = useShotPick(where)
+  const { picked, minimised, setMinimised, area, setArea, nearby, pickOnMap, pickInArea, exploreAll, stepNearby, clear } = useShotPick(where)
 
   if (status === 'loading') return <Loading stage={stage} />
   if (status === 'error') return <LoadError message={message} />
@@ -63,6 +64,11 @@ function App() {
       : []),
     ...(ownHalf > 0 ? [`${formatCount(ownHalf)} ${ownHalf === 1 ? 'shot' : 'shots'} from the shooter's own half aren't shown.`] : []),
   ]
+  const restoreSheet = () => {
+    setMinimised(false)
+    setSheetOpen(false)
+    setAddOpen(false)
+  }
   const closeSheet = () => {
     setSheetOpen(false)
     filterButtonRef.current?.focus()
@@ -77,7 +83,13 @@ function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Masthead />
+      <Masthead
+        shot={
+          phone && picked && minimised ? (
+            <ShotChip goal={picked.shot.goal === 1} onOpen={restoreSheet} onClose={clear} />
+          ) : undefined
+        }
+      />
 
       {/* Desktop: the filters beside the pitch, as tall as the totals and the
           pitch together. Below that, a button opens them as a sheet. */}
@@ -159,11 +171,7 @@ function App() {
           row={picked.row}
           minimised={minimised}
           onMinimise={() => setMinimised(true)}
-          onRestore={() => {
-            setMinimised(false)
-            setSheetOpen(false)
-            setAddOpen(false)
-          }}
+          onRestore={restoreSheet}
           nearby={
             nearby && nearby.shots.length > 1
               ? {
