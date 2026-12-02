@@ -23,6 +23,9 @@ scratch/
 node_modules/
 web/dist/
 web/public/data/
+# The thesis PDF is shared with the author's permission but kept out of git;
+# drop it in locally and it is copied into dist on build.
+web/public/thesis.pdf
 # Copied from node_modules by npm install (postinstall), ~37 MB
 web/public/duckdb-wasm/
 

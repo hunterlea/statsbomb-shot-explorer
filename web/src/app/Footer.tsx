@@ -137,6 +137,7 @@ function LinkRow({ link }: { link: FooterLink }) {
     <a
       href={link.href}
       className={`${cls} group`}
+      {...(link.download ? { download: '' } : {})}
       {...(link.external && link.href !== '#'
         ? { target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${link.text}, ${link.sub} (opens in a new tab)` }
         : {})}

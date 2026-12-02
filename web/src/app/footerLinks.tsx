@@ -1,4 +1,4 @@
-import { DocIcon, GitHubIcon, NewsIcon, PosterIcon } from '@/components/icons/linkIcons'
+import { GitHubIcon, NewsIcon, PdfIcon, PosterIcon } from '@/components/icons/linkIcons'
 
 export type FooterLink = {
   icon: React.ReactNode
@@ -7,10 +7,19 @@ export type FooterLink = {
   /** Leave out for something not published yet. */
   href?: string
   external?: boolean
+  /** Saves the file instead of opening it. */
+  download?: boolean
 }
 
 export const RESEARCH: FooterLink[] = [
-  { icon: <DocIcon />, text: 'Thesis', sub: 'Honours project, PDF' },
+  {
+    icon: <PdfIcon />,
+    text: 'Download full thesis',
+    sub: 'Honours project, PDF, 3 MB',
+    // Served from web/public/thesis.pdf; "Coming soon" until that file is added.
+    href: import.meta.env.HAS_THESIS ? '/thesis.pdf' : undefined,
+    download: true,
+  },
   { icon: <PosterIcon />, text: 'Research poster', sub: 'The findings on one page' },
   { icon: <NewsIcon />, text: 'Article summary', sub: 'A short read on the findings' },
 ]

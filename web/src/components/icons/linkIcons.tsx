@@ -1,10 +1,24 @@
 import { Icon } from './icons'
 
-export function DocIcon() {
+/** A page with a PDF label across it. */
+export function PdfIcon() {
   return (
     <Icon>
-      <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
-      <path d="M14 3v5h5M9 13h6M9 17h6" />
+      <path d="M15 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V7z" />
+      <path d="M15 3v4h4" />
+      <rect x="2" y="11" width="16" height="7.5" rx="1.5" fill="currentColor" stroke="none" />
+      <text
+        x="10"
+        y="16.9"
+        textAnchor="middle"
+        fontSize="6.2"
+        fontWeight="800"
+        fontFamily="system-ui, sans-serif"
+        fill="var(--color-chalk)"
+        stroke="none"
+      >
+        PDF
+      </text>
     </Icon>
   )
 }
