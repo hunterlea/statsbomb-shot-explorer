@@ -1,9 +1,10 @@
-import type { FreezeLayer } from '../features'
-import type { Player } from '../types'
-import { HALF_WIDTH, HalfPitchLines } from './Pitch'
+import type { FreezeLayer } from '../../features'
+import type { Player } from '../../types'
+import { HalfPitchLines } from '../pitch/HalfPitchLines'
 import { ballFlight, type BallEnd } from './ballFlight'
-import { YARD } from '../units'
 import { BallIcon } from './Ball'
+import { HALF_WIDTH, inTriangle, merge, sx, sy } from '../../utils/pitchGeometry'
+import { YARD } from '../../utils/units'
 
 /**
  * The freeze frame on the shot map's goal-at-the-top view, at least the 42
@@ -34,23 +35,7 @@ export function frameAspect(shotX: number): number {
   return HALF_WIDTH / (depthFor(shotX) + TOP)
 }
 
-/** Screen position, in yards: across from the left, down from the goal line. */
-const sx = (y: number) => y
-const sy = (x: number) => 120 - x
-
 type Placed = Player & { d: number }
-
-/** Merge overlapping intervals on the goal line. */
-function merge(iv: [number, number][]): [number, number][] {
-  const sorted = iv.filter(([a, b]) => b > a).sort((p, q) => p[0] - q[0])
-  const out: [number, number][] = []
-  for (const [a, b] of sorted) {
-    const last = out[out.length - 1]
-    if (last && a <= last[1]) last[1] = Math.max(last[1], b)
-    else out.push([a, b])
-  }
-  return out
-}
 
 export function FreezeFrame({ shotX, shotY, players, showPlayers, layers, ball }: Props) {
   const depth = depthFor(shotX)
@@ -251,15 +236,6 @@ function Goal() {
       <line x1={36} y1={0} x2={44} y2={0} stroke="var(--color-chalk)" strokeWidth={5} vectorEffect="non-scaling-stroke" />
     </g>
   )
-}
-
-/** Inside the triangle from the shot to the two posts? */
-function inTriangle(px: number, py: number, x: number, y: number): boolean {
-  const ax = x, ay = y, bx = 120, by = 36, cx = 120, cy = 44
-  const d1 = (bx - ax) * (py - ay) - (by - ay) * (px - ax)
-  const d2 = (cx - bx) * (py - by) - (cy - by) * (px - bx)
-  const d3 = (ax - cx) * (py - cy) - (ay - cy) * (px - cx)
-  return (d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0)
 }
 
 /**

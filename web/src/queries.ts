@@ -8,35 +8,7 @@
 import { hasPredictions, query } from './db/duck'
 import { groupCountSchema, playerSchema, shotSchema, parseRow } from './types'
 import type { GroupCount, Player, Shot } from './types'
-
-/**
- * Nicer names for the competitions StatsBomb labels awkwardly.
- *
- * Only for display. The real value is always what gets used in the query, so
- * renaming can never change which rows come back.
- */
-export const PRETTY_NAMES: Record<string, string> = {
-  '1. Bundesliga': 'Bundesliga',
-  'Indian Super league': 'Indian Super League',
-  'Major League Soccer': 'MLS',
-  'African Cup of Nations': 'African Cup of Nations',
-  'North American League': 'North American League',
-  'Liga Profesional': 'Liga Profesional',
-}
-
-export function prettyName(name: string): string {
-  return PRETTY_NAMES[name] ?? name
-}
-
-/**
- * Turn a value into something safe to put inside a SQL string literal.
- *
- * Single quotes are doubled, which is how SQL escapes them. A filter value can
- * therefore never break out of the literal and change the query's meaning.
- */
-export function sqlText(value: string): string {
-  return `'${value.replace(/'/g, "''")}'`
-}
+import { sqlText } from './utils/sql'
 
 /** Every competition we have matches for, with how many. */
 export async function competitions(): Promise<GroupCount[]> {

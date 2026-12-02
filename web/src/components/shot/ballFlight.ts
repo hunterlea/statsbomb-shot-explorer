@@ -1,3 +1,4 @@
+import { YARD } from '../../utils/units'
 /**
  * The ball after the strike. Recorded: where it ended (z, the height, is
  * missing for blocked and wayward shots). Derived: ground distance, and speed
@@ -5,7 +6,6 @@
  * straight because nothing in between is recorded.
  */
 
-import { YARD } from '../units'
 
 export type BallEnd = {
   x: number

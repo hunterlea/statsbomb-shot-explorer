@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { shotSummaries, type PlotShot, type ShotSummary } from '../queries'
-import { CrossIcon, Icon } from './icons'
-import { formatXg } from '../units'
+import { useEffect, useRef } from 'react'
+import type { PlotShot } from '../../queries'
+import { useAreaShots } from '../../hooks/useAreaShots'
+import { CrossIcon, Icon } from '../ui/icons'
+import { formatCount, formatXg } from '../../utils/format'
 
 type Props = {
   shots: PlotShot[]
@@ -20,24 +21,8 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
   // Stop pointing at a shot once the list goes.
   useEffect(() => () => onHover?.(null), [onHover])
 
-  const [rows, setRows] = useState<ShotSummary[] | null>(null)
+  const rows = useAreaShots(shots)
   const firstRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setRows(null)
-    shotSummaries(shots.map((s) => s.shot_id))
-      .then((r) => {
-        if (!cancelled) setRows(r)
-      })
-      .catch((err: unknown) => {
-        console.error('area query failed', err)
-        if (!cancelled) setRows([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [shots])
 
   useEffect(() => {
     if (rows?.length) firstRef.current?.focus({ preventScroll: true })
@@ -63,7 +48,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
       <div className="flex items-center gap-2 pt-2.5 pr-1.5 pb-1.5 pl-3.5">
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 id="area-title" className="m-0 font-display text-[24px] leading-[1.1] font-bold">
-            {shots.length.toLocaleString()} shots here
+            {formatCount(shots.length)} shots here
           </h2>
           <span className="text-[13px] text-muted">
             {goals} {goals === 1 ? 'goal' : 'goals'}
@@ -124,7 +109,7 @@ export function AreaList({ shots, at, phone, onPick, onClose, onHover }: Props) 
           onClick={() => onPick(rows?.[0]?.shot_id ?? shots[0]!.shot_id)}
           className="btn-primary btn-green w-full"
         >
-          Step through all {shots.length.toLocaleString()}
+          Step through all {formatCount(shots.length)}
         </button>
       </div>
     </>

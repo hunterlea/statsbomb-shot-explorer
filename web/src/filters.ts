@@ -13,8 +13,9 @@
  */
 
 import { GROUPS, GROUP_ORDER, type Feature, type GroupId } from './features'
-import { prettyName, sqlText } from './queries'
-import { YARD } from './units'
+import { sqlText } from './utils/sql'
+import { YARD } from './utils/units'
+import { prettyName } from './utils/format'
 
 /** Which operators each kind of field allows. */
 export type Operator =
@@ -868,4 +869,14 @@ export function numberLimits(
   const up = (v: number) => Math.ceil(v / step) * step
   const tidy = (v: number) => Number(v.toFixed(2))
   return { min: tidy(down(lo)), max: tidy(up(hi)), step }
+}
+
+/** Whether the map is filtered on exactly this value of a shot. */
+export function isOnShotValue(filters: Filter[], field: FieldKey, value: string): boolean {
+  if (isListField(field)) return valuesOnField(filters, field).includes(value)
+  const f = filterOnField(filters, field)
+  if (!f) return false
+  if (fieldSpec(field).kind === 'boolean') return f.operator === 'is' && f.value === value
+  const [lo, hi] = clickRange(value)
+  return f.operator === 'between' && f.value === lo && f.value2 === hi
 }
