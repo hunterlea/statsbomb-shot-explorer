@@ -1,15 +1,9 @@
-/**
- * StatsBomb's Public Data User Agreement (clause 1.4) asks for their logo and
- * credit, and says published analysis is not their view. Links with no href
- * show as "Coming soon".
- */
-
 import { Icon } from '@/components/icons/icons'
 import { CODE, type FooterLink, RESEARCH } from './footerLinks'
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t-[3px] border-yellow bg-chalk text-ink">
+    <footer className="mt-auto border-t-4 border-yellow bg-chalk text-ink">
       <section aria-labelledby="about-title" className="mx-auto max-w-[1600px] px-4 pt-7 md:px-10 md:pt-10">
         <h2 id="about-title" className="m-0 mb-1.5 text-[13px] font-semibold text-muted">
           About
@@ -20,17 +14,20 @@ export function Footer() {
             results of Alan Hunter and Rejoice Mhuru's honours project, which asks whether freeze-frame context
             improves expected goals (xG) models.
           </p>
-          <p className="m-0">
-            Every shot is drawn on a pitch, starting with a sample of 20,000 until you add a filter. Filter by player,
-            team or competition, and, for the shots used in the project's models, by any model feature. Open a shot to
-            see where the ball went and StatsBomb's xG, and show or hide the freeze-frame data to see what it adds.
-            Filter to "Modelled" shots to compare xG from the project's five models, each fitted as both a logistic
-            regression and XGBoost, using StatsBomb's xG as a benchmark.
-          </p>
-          <p className="m-0">
-            The site runs entirely in your browser. The data is a set of Parquet files queried with DuckDB, so there is
-            no server or database to run.
-          </p>
+          <ul>
+            <li>
+              <span className="font-semibold">Browse shots.</span> Every shot is drawn on a pitch. You start with a sample of 20,000 shots, and filters narrow it down.
+            </li>
+            <li>
+              <span className="font-semibold">Filter.</span> Narrow by player, team or competition. For the shots used in the project's models, you can also filter by any model feature.
+            </li>
+            <li>
+              <span className="font-semibold">See one shot in detail.</span> Open a shot to see where the ball went and StatsBomb's xG. Show or hide the freeze-frame data to see what it adds, which is the question the project set out to test.
+            </li>
+            <li>
+              <span className="font-semibold">Compare the models.</span> Filter to "Modelled" shots to compare xG from the project's five models, each fitted as both a logistic regression and XGBoost, using Statsbomb's xG as a benchmark.
+            </li>
+          </ul>
         </div>
       </section>
       <div className="mx-auto flex max-w-[1600px] flex-col gap-7 px-4 pt-7 pb-6 md:grid md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))] md:gap-10 md:px-10 md:pt-10 md:pb-8">
