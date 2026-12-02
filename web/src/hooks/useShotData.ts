@@ -4,7 +4,7 @@ import { rangesFor, shotColumns, shotsWhere, totals, valuesFor, type PlotShot } 
 import { FEATURE_KEYS, FIELDS, featureColumn, fieldSpec, isListField, type FieldKey } from '@/domain/filters'
 import type { Options, Ranges } from '@/features/filters/constants'
 import type { TotalCounts } from '@/features/shot-map/Totals'
-import type { Stage } from './Loading'
+import type { Stage } from '@/app/Loading'
 
 type Status = 'loading' | 'ready' | 'error'
 
