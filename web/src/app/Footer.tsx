@@ -14,20 +14,12 @@ export function Footer() {
             results of Alan Hunter and Rejoice Mhuru's honours project, which asks whether freeze-frame context
             improves expected goals (xG) models.
           </p>
-          <ul>
-            <li>
-              <span className="font-semibold">Browse shots.</span> Every shot is drawn on a pitch. You start with a sample of 20,000 shots, and filters narrow it down.
-            </li>
-            <li>
-              <span className="font-semibold">Filter.</span> Narrow by player, team or competition. For the shots used in the project's models, you can also filter by any model feature.
-            </li>
-            <li>
-              <span className="font-semibold">See one shot in detail.</span> Open a shot to see where the ball went and StatsBomb's xG. Show or hide the freeze-frame data to see what it adds, which is the question the project set out to test.
-            </li>
-            <li>
-              <span className="font-semibold">Compare the models.</span> Filter to "Modelled" shots to compare xG from the project's five models, each fitted as both a logistic regression and XGBoost, using Statsbomb's xG as a benchmark.
-            </li>
-          </ul>
+          <p className="m-0">
+            A sample of 20,000 shots are drawn on a pitch with filters to narrow the selection. You can filter by data points from StatsBomb (e.g., player, team, competition), see only shots used in the project's models, and view model features for those shots.
+          </p>
+          <p className="m-0">
+            Open a shot to see where the ball went and StatsBomb's xG. Show or hide the freeze-frame data to see what it adds, which is the question the project set out to test. Compare xG from the project's five models, each fitted as both a logistic regression and XGBoost, using Statsbomb's xG as a benchmark.
+          </p>
         </div>
       </section>
       <div className="mx-auto flex max-w-[1600px] flex-col gap-7 px-4 pt-7 pb-6 md:grid md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))] md:gap-10 md:px-10 md:pt-10 md:pb-8">
