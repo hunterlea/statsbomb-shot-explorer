@@ -16,17 +16,20 @@ export function Footer() {
         </h2>
         <div className="flex max-w-[760px] flex-col gap-2 text-[14px] leading-[1.55] text-ink-soft">
           <p className="m-0">
-            A website for exploring football shots from StatsBomb Open Data, and for seeing the results of Alan Hunter
-            and Rejoice Mhuru's honours project, which asked whether freeze-frame context improves expected goals (xG)
-            models.
+            xG Shot Explorer is a website for exploring football shots from StatsBomb Open Data. It also shows the
+            results of Alan Hunter and Rejoice Mhuru's honours project, which asks whether freeze-frame context
+            improves expected goals (xG) models.
           </p>
           <p className="m-0">
-            Every shot is drawn on a pitch (a sample of 20,000 until you add a filter). Filter by player, team or
-            competition, and, for the shots used in the project's models, by any model feature.
+            Every shot is drawn on a pitch, starting with a sample of 20,000 until you add a filter. Filter by player,
+            team or competition, and, for the shots used in the project's models, by any model feature. Open a shot to
+            see where the ball went and StatsBomb's xG, and show or hide the freeze-frame data to see what it adds.
+            Filter to "Modelled" shots to compare xG from the project's five models, each fitted as both a logistic
+            regression and XGBoost, using StatsBomb's xG as a benchmark.
           </p>
           <p className="m-0">
-            Open a shot to see its freeze frame, where the ball went, and StatsBomb's xG. Modelled shots also show xG
-            from the project's five models, each fitted as both a logistic regression and XGBoost.
+            The site runs entirely in your browser. The data is a set of Parquet files queried with DuckDB, so there is
+            no server or database to run.
           </p>
         </div>
       </section>
