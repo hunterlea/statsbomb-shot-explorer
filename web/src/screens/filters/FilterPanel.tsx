@@ -36,6 +36,7 @@ export function FilterPanel({ filters, onChange, options, ranges, onAddFilter, s
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         <div className="flex flex-col gap-2 pt-3 pr-0.5 pb-3 pl-3">
           <SearchBox
+            filters={filters}
             inputRef={searchRef ?? ownRef}
             onPick={(s) => onChange(addValue(filters, SUGGESTION_FIELD[s.kind], s.value))}
             onFocus={() => setOpen(null)}

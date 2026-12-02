@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { onLoadStage, openDb } from '@/data/duck'
 import { rangesFor, shotColumns, shotsWhere, totals, valuesFor, type PlotShot } from '@/data/queries'
-import { FEATURE_KEYS, FIELDS, featureColumn, fieldSpec, isListField, type FieldKey } from '@/models/filters'
+import { FEATURE_KEYS, FIELDS, featureColumn, fieldSpec, isListField, whereWithout, type FieldKey, type Filter } from '@/models/filters'
 import type { Options, Ranges } from '@/screens/filters/constants'
 import type { TotalCounts } from '@/screens/shot-map/Totals'
 import type { Stage } from '@/app/Loading'
@@ -13,11 +13,19 @@ const PLOT_LIMIT = 20000
 
 const NO_TOTALS: TotalCounts = { shots: 0, goals: 0, conversion: 0, meanXg: null }
 
+/** Newest season first in the checklist. */
+function tidy(values: Record<string, string[]>): Options {
+  if (values.season) values.season.reverse()
+  return values as Options
+}
+
 /**
  * Opens DuckDB and loads the filter options once, then fetches the totals and
- * the plotted shots for `where`, waiting 250 ms after a filter change.
+ * the plotted shots for `where`, waiting 250 ms after a filter change. Each
+ * list field's options follow the other filters (`filters`), so a checklist
+ * only offers values that still have shots.
  */
-export function useShotData(where: string) {
+export function useShotData(where: string, filters: Filter[]) {
   const [status, setStatus] = useState<Status>('loading')
   const [message, setMessage] = useState('')
   const [stage, setStage] = useState<Stage>('engine')
@@ -28,6 +36,9 @@ export function useShotData(where: string) {
   const [summary, setSummary] = useState<TotalCounts>(NO_TOTALS)
   const [overall, setOverall] = useState<TotalCounts>(NO_TOTALS)
   const firstQuery = useRef(true)
+  const firstOptions = useRef(true)
+  // The list fields and their columns, known once the data is open.
+  const [lists, setLists] = useState<Record<string, string>>({})
 
   useEffect(() => {
     let cancelled = false
@@ -53,10 +64,9 @@ export function useShotData(where: string) {
         }
         const [values, rng, all] = await Promise.all([valuesFor(lists), rangesFor(numbers), totals('TRUE')])
         if (cancelled) return
-        // Newest season first.
-        if (values.season) values.season.reverse()
         setColumns(cols)
-        setOptions(values as Options)
+        setLists(lists)
+        setOptions(tidy(values))
         setRanges(rng as Ranges)
         setOverall(all)
         setStatus('ready')
@@ -94,6 +104,33 @@ export function useShotData(where: string) {
       window.clearTimeout(timer)
     }
   }, [where, status])
+
+  // Each list field gets the values the other filters leave.
+  const facetWhere: Record<string, string> = {}
+  for (const k of Object.keys(lists)) facetWhere[k] = whereWithout(filters, k as FieldKey)
+  const facetKey = JSON.stringify(facetWhere)
+
+  useEffect(() => {
+    if (status !== 'ready') return
+    const wheres = JSON.parse(facetKey) as Record<string, string>
+    // The first load already has every value; only narrow once a filter is on.
+    if (firstOptions.current) {
+      firstOptions.current = false
+      if (Object.values(wheres).every((w) => w === 'TRUE')) return
+    }
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      valuesFor(lists, wheres)
+        .then((values) => {
+          if (!cancelled) setOptions(tidy(values))
+        })
+        .catch((err: unknown) => console.error('filter options failed', err))
+    }, 250)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [facetKey, status, lists])
 
   return { status, message, stage, options, ranges, columns, shots, summary, overall }
 }

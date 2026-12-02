@@ -164,19 +164,25 @@ export type Suggestion = { kind: 'Player' | 'Team' | 'Competition'; value: strin
  * competitions. The exact name first, so "liverpool" offers Liverpool before
  * Liverpool WFC, then names starting with the text, then the most shots.
  */
-export async function searchSuggestions(text: string, limit = 8): Promise<Suggestion[]> {
+export async function searchSuggestions(
+  text: string,
+  limit = 8,
+  where: Partial<Record<Suggestion['kind'], string>> = {},
+): Promise<Suggestion[]> {
   const q = text.trim()
   if (!q) return []
   const like = sqlText(`%${q}%`)
   const prefix = sqlText(`${q}%`)
   const rows = await query<{ kind: string; value: string; shots: number }>(
     `WITH named AS (
-       SELECT 'Player' AS kind, s.player_name AS value FROM shots s WHERE s.player_name ILIKE ${like}
+       SELECT 'Player' AS kind, s.player_name AS value FROM shots s JOIN matches m USING (match_id)
+       WHERE s.player_name ILIKE ${like} AND (${where.Player ?? 'TRUE'})
        UNION ALL
-       SELECT 'Team', s.team FROM shots s WHERE s.team ILIKE ${like}
+       SELECT 'Team', s.team FROM shots s JOIN matches m USING (match_id)
+       WHERE s.team ILIKE ${like} AND (${where.Team ?? 'TRUE'})
        UNION ALL
        SELECT 'Competition', m.competition_name FROM shots s JOIN matches m USING (match_id)
-       WHERE m.competition_name ILIKE ${like}
+       WHERE m.competition_name ILIKE ${like} AND (${where.Competition ?? 'TRUE'})
      )
      SELECT kind, value, CAST(COUNT(*) AS DOUBLE) AS shots
      FROM named WHERE value IS NOT NULL
@@ -231,16 +237,20 @@ export async function shotColumns(): Promise<Set<string>> {
 
 /**
  * Every value of each list field, for the checklists. Columns come from the
- * filter whitelist, never from input.
+ * filter whitelist, never from input. `where` narrows each field to the shots
+ * its filters leave (built by filtersToSql, so also never raw input).
  */
-export async function valuesFor(columns: Record<string, string>): Promise<Record<string, string[]>> {
+export async function valuesFor(
+  columns: Record<string, string>,
+  where: Record<string, string> = {},
+): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {}
   await Promise.all(
     Object.entries(columns).map(async ([key, column]) => {
       const rows = await query<{ value: string | null }>(
         `SELECT DISTINCT CAST(${column} AS VARCHAR) AS value
          FROM shots s JOIN matches m USING (match_id)
-         WHERE ${column} IS NOT NULL ORDER BY value`,
+         WHERE ${column} IS NOT NULL AND (${where[key] ?? 'TRUE'}) ORDER BY value`,
       )
       out[key] = rows.map((r) => r.value).filter((v): v is string => v !== null)
     }),
