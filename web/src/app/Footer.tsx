@@ -1,4 +1,4 @@
-import { Icon } from '@/components/icons/icons'
+import { ExternalLinkIcon } from '@/components/icons/icons'
 import { CODE, type FooterLink, RESEARCH } from './footerLinks'
 
 export function Footer() {
@@ -148,9 +148,7 @@ function WithExternalIcon({ text }: { text: string }) {
       <span className="whitespace-nowrap">
         {text.slice(cut + 1)}
         <span className="ml-1.5 inline-block align-[-1px]">
-          <Icon size={12}>
-            <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-          </Icon>
+          <ExternalLinkIcon size={12} />
         </span>
       </span>
     </span>

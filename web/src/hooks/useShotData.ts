@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { onLoadStage, openDb } from '@/data/duck'
 import { rangesFor, shotColumns, shotsWhere, totals, valuesFor, type PlotShot } from '@/data/queries'
-import { FEATURE_KEYS, FIELDS, featureColumn, fieldSpec, isListField, type FieldKey } from '@/domain/filters'
-import type { Options, Ranges } from '@/features/filters/constants'
-import type { TotalCounts } from '@/features/shot-map/Totals'
-import type { Stage } from '@/app/Loading'
+import { FEATURE_KEYS, FIELDS, featureColumn, fieldSpec, isListField, type FieldKey } from '@/models/filters'
+import type { Options, Ranges } from '@/screens/filters/constants'
+import type { TotalCounts } from '@/screens/shot-map/Totals'
+import type { Stage } from './Loading'
 
 type Status = 'loading' | 'ready' | 'error'
 

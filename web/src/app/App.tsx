@@ -1,17 +1,18 @@
 import { useRef, useState } from 'react'
 import { hasPredictions } from '@/data/duck'
-import { LoadError, Loading } from './Loading'
+import { Loading } from './Loading'
+import { LoadError } from '@/screens/error/ErrorScreen'
 import { Masthead } from './Masthead'
-import { ShotMap } from '@/features/shot-map/ShotMap'
-import { PitchKey } from '@/features/shot-map/PitchKey'
-import { AddFilterSheet } from '@/features/filters/AddFilterSheet'
-import { FilterButton } from '@/features/filters/FilterButton'
-import { FilterDrawer } from '@/features/filters/FilterDrawer'
-import { DockedFilters } from '@/features/filters/FilterPanel'
+import { ShotMap } from '@/screens/shot-map/ShotMap'
+import { PitchKey } from '@/screens/shot-map/PitchKey'
+import { AddFilterSheet } from '@/screens/filters/AddFilterSheet'
+import { FilterButton } from '@/screens/filters/FilterButton'
+import { FilterDrawer } from '@/screens/filters/FilterDrawer'
+import { DockedFilters } from '@/screens/filters/FilterPanel'
 import { Footer } from './Footer'
-import { AreaList } from '@/features/shot-map/AreaList'
+import { AreaList } from '@/screens/shot-map/AreaList'
 import { useIsPhone } from '@/hooks/useIsPhone'
-import { ShotSheet } from '@/features/shot-sheet/ShotSheet'
+import { ShotSheet } from '@/screens/shot-sheet/ShotSheet'
 import {
   filtersToSql,
   usableFilters,
@@ -23,10 +24,10 @@ import {
   pillCount,
   removeValue,
   setFieldFilter,
-} from '@/domain/filters'
+} from '@/models/filters'
 import '@/index.css'
-import { Totals } from '@/features/shot-map/Totals'
-import { useUrlFilters } from '@/features/filters/useUrlFilters'
+import { Totals } from '@/screens/shot-map/Totals'
+import { useUrlFilters } from '@/screens/filters/useUrlFilters'
 import { formatCount } from '@/utils/format'
 import { useShotData } from '../hooks/useShotData'
 import { useShotPick } from '../hooks/useShotPick'
