@@ -1,46 +1,5 @@
 import { Icon } from './icons'
 
-/** A page with a PDF label across it. */
-export function PdfIcon() {
-  return (
-    <Icon>
-      <path d="M15 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V7z" />
-      <path d="M15 3v4h4" />
-      <rect x="2" y="11" width="16" height="7.5" rx="1.5" fill="currentColor" stroke="none" />
-      <text
-        x="10"
-        y="16.9"
-        textAnchor="middle"
-        fontSize="6.2"
-        fontWeight="800"
-        fontFamily="system-ui, sans-serif"
-        fill="var(--color-chalk)"
-        stroke="none"
-      >
-        PDF
-      </text>
-    </Icon>
-  )
-}
-
-export function PosterIcon() {
-  return (
-    <Icon>
-      <rect x="4" y="3" width="16" height="18" rx="1" />
-      <path d="M8 7h8M8 11h3M13 11h3v6h-3zM8 15h3M8 17h3" />
-    </Icon>
-  )
-}
-
-export function NewsIcon() {
-  return (
-    <Icon>
-      <path d="M4 5h13v14H6a2 2 0 0 1-2-2z" />
-      <path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5" />
-    </Icon>
-  )
-}
-
 export function GitHubIcon() {
   return (
     <Icon fill>
