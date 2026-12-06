@@ -1,11 +1,11 @@
 # xG Shot Explorer
 
-**xG Shot Explorer** is a website for exploring football shots from [StatsBomb Open Data](https://github.com/hudl/open-data). It also shows the results of Alan Hunter and Rejoice Mhuru's honours project, which asks whether freeze-frame context improves expected goals (xG) models.
+**xG Shot Explorer** is a website for exploring football shots from [StatsBomb Open Data](https://github.com/hudl/open-data). It also compares xG from five models (M1 to M5) that test whether freeze-frame context improves expected goals (xG).
 
 - **Browse shots.** Every shot is drawn on a pitch. You start with a sample of 20,000 shots, and filters narrow it down.
-- **Filter.** Narrow by player, team or competition. For the shots used in the project's models, you can also filter by any model feature.
-- **See one shot in detail.** Open a shot to see where the ball went and StatsBomb's xG. Show or hide the freeze-frame data to see what it adds, which is the question the project set out to test.
-- **Compare the models.** Filter to "Modelled" shots to compare xG from the project's five models, each fitted as both a logistic regression and XGBoost, using Statsbomb's xG as a benchmark.
+- **Filter.** Narrow by player, team or competition. For the shots used in the five models, you can also filter by any model feature.
+- **See one shot in detail.** Open a shot to see where the ball went and StatsBomb's xG. Show or hide the freeze-frame data to see what it adds, which is the question the models set out to test.
+- **Compare the models.** Filter to "Modelled" shots to compare xG from the five models, each fitted as both a logistic regression and XGBoost, using Statsbomb's xG as a benchmark.
 
 It runs entirely in the browser: the data is a set of Parquet files queried
 with DuckDB, so there is no server or database to run.

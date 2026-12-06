@@ -1,5 +1,5 @@
 import { ExternalLinkIcon } from '@/components/icons/icons'
-import { CODE, type FooterLink, RESEARCH } from './footerLinks'
+import { CODE, type FooterLink } from './footerLinks'
 
 export function Footer() {
   return (
@@ -10,19 +10,18 @@ export function Footer() {
         </h2>
         <div className="flex max-w-[760px] flex-col gap-2 text-[14px] leading-[1.55] text-ink-soft">
           <p className="m-0">
-            xG Shot Explorer is a website for exploring football shots from StatsBomb Open Data. It also shows the
-            results of Alan Hunter and Rejoice Mhuru's honours project, which asks whether freeze-frame context
-            improves expected goals (xG) models.
+            xG Shot Explorer is a website for exploring football shots from StatsBomb Open Data. It also compares
+            xG from five models (M1 to M5) that test whether freeze-frame context improves expected goals (xG).
           </p>
           <p className="m-0">
-            A sample of 20,000 shots are drawn on a pitch with filters to narrow the selection. You can filter by data points from StatsBomb (e.g., player, team, competition), see only shots used in the project's models, and view model features for those shots.
+            A sample of 20,000 shots are drawn on a pitch with filters to narrow the selection. You can filter by data points from StatsBomb (e.g., player, team, competition), see only shots used in the five models, and view model features for those shots.
           </p>
           <p className="m-0">
-            Open a shot to see where the ball went and StatsBomb's xG. Show or hide the freeze-frame data to see what it adds, which is the question the project set out to test. Compare xG from the project's five models, each fitted as both a logistic regression and XGBoost, using Statsbomb's xG as a benchmark.
+            Open a shot to see where the ball went and StatsBomb's xG. Show or hide the freeze-frame data to see what it adds, which is the question the models set out to test. Compare xG from the five models, each fitted as both a logistic regression and XGBoost, using Statsbomb's xG as a benchmark.
           </p>
         </div>
       </section>
-      <div className="mx-auto flex max-w-[1600px] flex-col gap-7 px-4 pt-7 pb-6 md:grid md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))] md:gap-10 md:px-10 md:pt-10 md:pb-8">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-7 px-4 pt-7 pb-6 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-10 md:px-10 md:pt-10 md:pb-8">
         <div className="flex min-w-0 flex-col gap-3.5">
           <a
             href="https://github.com/hudl/open-data"
@@ -43,7 +42,7 @@ export function Footer() {
             >
               StatsBomb Open Data
             </a>
-            . StatsBomb xG is StatsBomb's own model. M1 to M5 come from Alan Hunter and Rejoice Mhuru's honours project.
+            . StatsBomb xG is StatsBomb's own model. M1 to M5 are five xG models fitted to these shots, from standard features (M1) to all 54 features (M5).
           </p>
           <p className="m-0 max-w-[380px] text-[13px] leading-[1.5] text-muted">
             The data belongs to StatsBomb and is used under their{' '}
@@ -58,7 +57,6 @@ export function Footer() {
             . The analysis here is ours, not StatsBomb's.
           </p>
         </div>
-        <Column title="Research" links={RESEARCH} />
         <Column title="Code" links={CODE} />
       </div>
 
@@ -124,7 +122,6 @@ function LinkRow({ link }: { link: FooterLink }) {
     <a
       href={link.href}
       className={`${cls} group`}
-      {...(link.download ? { download: '' } : {})}
       {...(link.external && link.href !== '#'
         ? { target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${link.text}, ${link.sub} (opens in a new tab)` }
         : {})}
